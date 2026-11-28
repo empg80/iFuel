@@ -388,3 +388,5 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 - Informe GTE (BMW M8 GTE, Suzuka, 2h de sesion: 3 practicas, 1 lone qualify, carrera de 24 vueltas, mejor carrera 1:55.13): sin errores. Plan de combustible coherente (1 parada, ~3.0 L/v, deposito 46 L, meta con ~3.5 L).
 - Causa probable del caracter roto: el nombre ya llega con U+FFFD desde el SDK ("Kai T?rm?nen", "Iv?n Jim?nez2"), asi que la decodificacion hay que corregirla en el servidor (irsdk-node/YAML de sesion), no en la UI.
 - En vuelta 0 de carrera fuelPlan.perLap marcaba 1.94 L/v (measured) frente a ~3.0 real; revisar de donde sale ese valor inicial (el historial del circuito+coche daba 2.98).
+- Parrilla tras la salida: revisado en el informe GTE de Suzuka (20 coches): sin bajon, 20 coches con posicion al arrancar; solo el #12 desaparece ~12 s y vuelve. No reproducido; queda por validar en una carrera de 30+ coches (el caso original tenia 34).
+- Release/tag v0.1.0 antiguo (marzo) borrado por Kike el 28-nov: ya no debe salir "Actualizacion disponible" falso. Verificar en beta.69; mantener igualmente la salvaguarda por fecha como opcional.
