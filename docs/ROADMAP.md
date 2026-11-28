@@ -378,3 +378,10 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 - Analizador: poder cargar la vuelta/archivo .ibt de otro piloto para compararla con la propia (referencia externa).
 - Observado en el informe: sesion limpia (26 min, sin errores; cierre de iRacing y reconexion OK). overlay-state.overlayDisplayId (3339345084) no coincide con ningun monitor listado (1031760527, 2718332084): revisar que el overlay se recoloque si el id guardado ya no existe.
 - Actualizador: la beta.68 ya muestra "Actualizacion disponible: v0.1.0" en el menu (funciona).
+
+## Test 28-nov (beta.68, GTE) - pendiente, sin implementar
+- Analisis: anadir el mapa del circuito (para ver donde esta cada curva) y poder analizar solo la vuelta rapida.
+- Pitboard, standings: la parte baja queda tapada por las pestanas Estrategia/Dashboard/Planificador/Analisis (falta margen inferior o scroll).
+- Nombres con tilde: en standings y en "Delante/Detras" se ve un caracter roto ("Jim?nez" -> "Jlm?nez2"). Revisar codificacion del nombre desde irsdk-node (cp1252 vs utf8) y que shortDriverName no lo rompa.
+- Pendiente de Kike: probar layout libre y replay antes de beta.69.
+- Descartado: Dashboard sobre el juego con pitboard en pantalla pequena.
