@@ -404,3 +404,7 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 
 ## Beta.71
 - Fix: nombre del rival en el trafico del Dashboard (usaba el standings y no llegaba; ahora relative.ahead/behind.driverName con respaldo al standings).
+
+## Pendiente para beta.72 (decidido por Kike el 29-nov)
+- Layout libre: ocultar los widgets cuando no se esta en el coche (isInGarage / sin iRacing / replay) y mostrarlos al pasar a pista (practica, qualy, carrera). Casilla "Ocultar widgets fuera del coche" en Pantalla y posicion (activada por defecto); retardo ~1 s para evitar parpadeos; en modo edicion de posiciones se muestran siempre. Pitboard y OBS no cambian.
+- Esperar antes el informe de la carrera multicategoria con la beta.71.
