@@ -238,6 +238,7 @@ export type IfuelState = {
   cameraCarNumber?: string | null;
   playerCarNumber?: string | null;
   isReplayPlaying: boolean;
+  isInGarage?: boolean;
   cameraDriver?: CameraDriverPayload | null;
   sessionTimeOfDay?: number | null;
   sessionTimeTotal?: number | null;
@@ -794,6 +795,7 @@ export function useIfuelWebSocket(url: string, options: IfuelOptions = {}) {
             lapDistPct: typeof lapDistPct === "number" ? lapDistPct : null,
             onPitRoad: !!onPitRoad,
             isReplayPlaying: !!isReplayPlaying,
+            isInGarage: !!isInGarage,
             cameraDriver: cameraDriver ?? null,
             sessionTimeOfDay: sessionTimeOfDay ?? null,
             sessionTimeTotal: sessionTimeTotal ?? null,

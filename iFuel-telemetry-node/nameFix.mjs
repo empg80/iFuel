@@ -16,7 +16,7 @@ const FRAGMENTS = [
   "Müller", "Schäfer", "Köhler", "Jürgen", "Günther", "Schröder", "Böhm", "Bär", "Dürr", "Fürst", "Hübner", "Löffler",
   "Törmänen", "Räikkönen", "Mäkinen", "Hämäläinen", "Kärkkäinen", "Häkkinen", "Östberg", "Åkesson", "Sørensen", "Møller",
   "Nuñez", "Nicolás", "Ángeles", "Raúl", "Sáez", "Pablo", "Julián", "Bastián", "Damián", "Fabián", "Cristián", "Joaquín",
-  "Agustín", "Martín", "Marín", "Benjamín", "Efraín", "Rubén", "Belén", "Sofía", "Lucía", "Mía", "Tía", "Ríos",
+  "Autódromo", "Autódromo", "São", "Nürburgring", "Montréal", "Mónaco", "Málaga", "Estoril", "Jarama", "Agustín", "Martín", "Marín", "Benjamín", "Efraín", "Rubén", "Belén", "Sofía", "Lucía", "Mía", "Tía", "Ríos",
 ];
 const fold = (s) => s.normalize("NFC");
 const isAccented = (ch) => ch !== ch.normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -45,6 +45,12 @@ export function fixName(text) {
 
 /** Corrige in situ los nombres de los pilotos del YAML de sesión. */
 export function fixSessionNames(session) {
+  const w = session?.WeekendInfo;
+  if (w) {
+    for (const k of ["TrackDisplayName", "TrackDisplayShortName", "TrackConfigName", "TrackCity", "TrackCountry"]) {
+      if (typeof w[k] === "string") w[k] = fixName(w[k]);
+    }
+  }
   const drivers = session?.DriverInfo?.Drivers;
   if (!Array.isArray(drivers)) return session;
   for (const d of drivers) {

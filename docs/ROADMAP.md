@@ -416,3 +416,5 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 - Fuga corregida: fs.watchFile del spotter-frases se acumulaba en cada recreacion de ventana (MaxListenersWarning del 21-nov); ahora unwatchFile antes de vigilar.
 - El informe beta incluye ahora memoria y CPU por proceso (resumen.json > procesos) para vigilar fugas.
 - Aceptado/pendiente: fuse GrantFileProtocolExtraPrivileges sigue activo (la app carga dist por file://); desactivarlo exige probar en Windows que los modulos de Vite siguen cargando. Opcional: EnableEmbeddedAsarIntegrityValidation.
+
+- beta.72: parrilla parcial en salida (mergeMissingCars), widgets solo en coche (hideOutOfCar), vuelta óptima con consejos (optimalTips), fixName en WeekendInfo. Pendiente: perfil sintético de vuelta óptima como tercera serie; README y release estable tras validar.

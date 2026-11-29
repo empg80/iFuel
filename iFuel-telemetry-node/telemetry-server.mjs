@@ -21,7 +21,7 @@ import { buildPitPasses } from "./pitPasses.mjs";
 import { estimateRivalStops } from "./rivalStops.mjs";
 import { createStaticHandler } from "./staticServer.mjs";
 import { createLivePositions } from "./livePositions.mjs";
-import { qualifyGridRanks } from "./gridOrder.mjs";
+import { qualifyGridRanks, mergeMissingCars } from "./gridOrder.mjs";
 import { fuelSaving, finishInfo, computeFuelPlan, updateTimeLatch, updateLeaderFinished, resetExtraLapHold } from "./fuelPlan.mjs";
 import { createTrackHistory, sessionKind, historyKey } from "./trackHistory.mjs";
 import { computePitHelper, parsePitLimitKph } from "./pitHelper.mjs";
@@ -946,6 +946,28 @@ if (carsForStandings.length === 0) {
     return b.totalProgress - a.totalProgress;
   });
   grid.forEach((g, i) => carsForStandings.push({ idx: g.idx, pos: i + 1, totalProgress: g.totalProgress }));
+}
+
+// Salida de carrera: posiciones parciales → completar con el resto de coches en pista
+if (carsForStandings.length > 0) {
+  const sessTypeNow = (session?.SessionInfo?.Sessions ?? []).find(
+    (x) => x.SessionNum === telemetry.SessionNum?.value?.[0],
+  )?.SessionType;
+  if (sessTypeNow && /race/i.test(sessTypeNow)) {
+    const present = new Set(carsForStandings.map((c) => c.idx));
+    const cands = [];
+    for (let idx = 0; idx < carIdxLapDistPct.length; idx++) {
+      const pct = carIdxLapDistPct[idx];
+      if (present.has(idx)) continue;
+      const d = drivers.find((x) => x.CarIdx === idx);
+      if (!d || d.CarIsPaceCar || d.IsSpectator || !(pct >= 0) || (carIdxTrackSurface[idx] ?? -1) < 0) continue;
+      cands.push({ idx, totalProgress: (carIdxLap[idx] ?? 0) + pct });
+    }
+    if (cands.length) {
+      const maxPos = carsForStandings.reduce((m, c) => Math.max(m, c.pos), 0);
+      carsForStandings.push(...mergeMissingCars(present, cands, maxPos, qualifyGridRanks(session)));
+    }
+  }
 }
 
 // Tu coche siempre aparece: tras un incidente, reset a boxes o grúa iRacing puede dejar CarIdxPosition en 0

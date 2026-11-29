@@ -21,3 +21,10 @@ test("fixSessionNames toca solo los pilotos", () => {
   assert.equal(s.DriverInfo.Drivers[0].UserName, "Iván");
   assert.equal(s.Other, "a�");
 });
+
+test("repara el nombre del circuito en WeekendInfo", async () => {
+  const { fixSessionNames } = await import("../nameFix.mjs");
+  const s = { WeekendInfo: { TrackDisplayName: "Aut�dromo Jos� Carlos Pace" } };
+  fixSessionNames(s);
+  assert.equal(s.WeekendInfo.TrackDisplayName, "Autódromo José Carlos Pace");
+});

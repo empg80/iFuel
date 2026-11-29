@@ -214,6 +214,7 @@ const DEFAULT_OVERLAY_STATE = {
   weatherVisible: true,
   carVisible: false,
   dashVisible: false, // dashboard de volante (layout libre)
+  hideOutOfCar: true, // overlay: los widgets solo se ven con el coche en pista (no en garaje, replay ni menús)
   showAllWidgets: true, // al desbloquear, mostrar también los widgets que solo salen por evento (para colocarlos)
   widgetsLocked: true,
   fuelSettingsVisible: false,
@@ -263,6 +264,7 @@ function validateOverlayState(candidate) {
     "carVisible",
     "dashVisible",
     "showAllWidgets",
+    "hideOutOfCar",
     "widgetsLocked",
     "fuelSettingsVisible",
     "replayVisible",
@@ -593,6 +595,7 @@ const allowedKeys = new Set([
   "carVisible",
   "dashVisible",
   "showAllWidgets",
+  "hideOutOfCar",
   "widgetsLocked",
   "fuelSettingsVisible",
   "fuelScale",
@@ -1195,6 +1198,11 @@ function buildMenuTemplate() {
         pick("Overlay sobre el simulador (transparente, siempre visible)"),
         pick("Pantalla del overlay"),
         pick("Bloquear widgets (clics atraviesan)  Ctrl+Shift+L"),
+        {
+          label: "Ocultar widgets fuera del coche (garaje, replay, menús)",
+          type: "checkbox", checked: overlayState.hideOutOfCar !== false,
+          click: (item) => { overlayState.hideOutOfCar = item.checked; save(); },
+        },
         {
           label: "Al desbloquear, mostrar también widgets de evento (pit helper, tráfico)",
           type: "checkbox", checked: overlayState.showAllWidgets,

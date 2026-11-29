@@ -31,8 +31,17 @@ export const FreeLayout: React.FC<FreeLayoutProps> = ({
   serverStatus,
   layoutMode,
 }) => {
-  const { overlayActive, widgetsLocked } = useOverlayState();
+  const { overlayActive, widgetsLocked, hideOutOfCar } = useOverlayState();
+  // Overlay bloqueado: los widgets solo se ven con el coche en pista. Se oculta con 1 s de retraso para no parpadear.
+  const inCar = serverStatus === "connected" && !!state && !state.isInGarage && !state.isReplayPlaying;
+  const [shownInCar, setShownInCar] = React.useState(inCar);
+  React.useEffect(() => {
+    if (inCar) { setShownInCar(true); return; }
+    const t = setTimeout(() => setShownInCar(false), 1000);
+    return () => clearTimeout(t);
+  }, [inCar]);
   const editingOverlay = !!overlayActive && !widgetsLocked;
+  const hidden = !!overlayActive && widgetsLocked && hideOutOfCar !== false && layoutMode !== "replay" && !shownInCar;
 
   let label: string;
 
@@ -43,6 +52,8 @@ export const FreeLayout: React.FC<FreeLayoutProps> = ({
   } else {
     label = "SERVER OFF";
   }
+
+  if (hidden) return <div className="app-root app-root--free" />;
 
   return (
     <div className="app-root app-root--free">

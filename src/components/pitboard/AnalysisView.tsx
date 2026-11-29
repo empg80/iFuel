@@ -233,6 +233,25 @@ export const AnalysisView: React.FC = () => {
                   </div>
                 </>
               )}
+
+              {rep.corners && rep.summary?.idealS != null && (() => {
+                const gains = rep.corners.filter((c) => (c.potentialS ?? 0) >= 0.03 && c.optimalTips && c.optimalTips.length)
+                  .sort((a, b) => (b.potentialS ?? 0) - (a.potentialS ?? 0)).slice(0, 6);
+                if (!gains.length) return null;
+                return (
+                  <>
+                    <span className="pb-lbl pb-an__h">Vuelta óptima: dónde ganar tiempo ({lapStr(rep.summary.idealS)}, {sgn(rep.summary.idealS - rep.summary.bestS)} s)</span>
+                    <div className="pb-an__loss">
+                      {gains.map((c) => (
+                        <div key={c.id}>
+                          <b>T{c.id}</b> <small>{c.apexM} m</small> <em>−{(c.potentialS ?? 0).toFixed(3)} s</em>
+                          {(c.optimalTips ?? []).map((tp, k) => <p key={k}>{tp}</p>)}
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                );
+              })()}
               </>}
             </div>
 

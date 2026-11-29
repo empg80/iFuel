@@ -274,6 +274,7 @@ export function analyzeIbt(src, otherSrc = null) {
       },
       incidents,
       tips: others.length ? cornerTips(rm, others.filter((x) => x.loss <= 2)) : [],
+      optimalTips: optimalTips(rm, rows.find((x) => x.lap === bestZone.lap), refZone - bestZone.s, bestZone.lap, best.n),
     };
   });
 
@@ -316,6 +317,26 @@ function cornerTips(rm, others) {
   if (rm.peakBrake != null && pk != null && rm.peakBrake - pk > 0.08) tips.push(`Presión máxima de freno ${Math.round(pk * 100)} % frente a ${Math.round(rm.peakBrake * 100)} % en la mejor`);
   if (mk != null && rm.minKph - mk > 2) tips.push(`Velocidad mínima ${Math.round(rm.minKph - mk)} km/h menor que en la mejor`);
   if (rm.throttleAfterApexM != null && th != null && th - rm.throttleAfterApexM > 10) tips.push(`Aceleras ~${Math.round(th - rm.throttleAfterApexM)} m más tarde tras el vértice`);
+  return tips;
+}
+
+/** Qué hizo distinto la vuelta que fue más rápida en esta zona respecto a tu vuelta de referencia (vuelta óptima = suma de mejores zonas). */
+export function optimalTips(rm, bm, gainS, bestLap, refLap) {
+  const tips = [];
+  if (!bm || bestLap === refLap || !(gainS >= 0.03)) return tips;
+  if (rm.brakeStartM != null && bm.brakeStartM != null) {
+    const d = rm.brakeStartM - bm.brakeStartM; // >0: en la V buena se frenó más tarde
+    if (d < -8) tips.push(`Frena ~${Math.round(-d)} m más tarde (la V${bestLap} lo hizo)`);
+    else if (d > 8) tips.push(`Frena ~${Math.round(d)} m antes (la V${bestLap} lo hizo)`);
+  }
+  if (rm.peakBrake != null && bm.peakBrake != null && Math.abs(rm.peakBrake - bm.peakBrake) > 0.1) {
+    tips.push(bm.peakBrake > rm.peakBrake ? `Más presión de freno: ${Math.round(bm.peakBrake * 100)} % frente a ${Math.round(rm.peakBrake * 100)} %` : `Menos presión de freno: ${Math.round(bm.peakBrake * 100)} % frente a ${Math.round(rm.peakBrake * 100)} %`);
+  }
+  if (bm.minKph - rm.minKph > 2) tips.push(`Mantén ${Math.round(bm.minKph - rm.minKph)} km/h más en el vértice`);
+  else if (rm.minKph - bm.minKph > 2) tips.push(`Vértice ${Math.round(rm.minKph - bm.minKph)} km/h más lento y salida mejor (sacrifica entrada por salida)`);
+  if (rm.throttleAfterApexM != null && bm.throttleAfterApexM != null && rm.throttleAfterApexM - bm.throttleAfterApexM > 10) tips.push(`Acelera ~${Math.round(rm.throttleAfterApexM - bm.throttleAfterApexM)} m antes tras el vértice`);
+  if (bm.exitKph - rm.exitKph > 2) tips.push(`Salida ${Math.round(bm.exitKph - rm.exitKph)} km/h más rápida`);
+  if (!tips.length) tips.push(`La V${bestLap} fue ${gainS.toFixed(2)} s más rápida aquí sin una diferencia clara de frenada: revisa la trazada`);
   return tips;
 }
 

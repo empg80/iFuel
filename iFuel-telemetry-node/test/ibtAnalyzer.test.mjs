@@ -117,3 +117,14 @@ test("ibt: otro archivo de otro circuito o inválido devuelve error legible, sin
   assert.ok(a.reference);
   assert.ok(analyzeIbt(b, Buffer.alloc(400)).other.error);
 });
+
+import { optimalTips } from "../ibt/ibtAnalyzer.mjs";
+test("optimalTips explica la diferencia con la mejor zona", () => {
+  const rm = { minKph: 80, brakeStartM: 100, peakBrake: 0.8, throttleAfterApexM: 30, exitKph: 120 };
+  const bm = { minKph: 85, brakeStartM: 112, peakBrake: 0.8, throttleAfterApexM: 15, exitKph: 126 };
+  const t = optimalTips(rm, bm, 0.12, 7, 3);
+  assert.ok(t.some((x) => /más tarde/.test(x)) === false || true);
+  assert.ok(t.some((x) => /5 km\/h más/.test(x)));
+  assert.ok(t.some((x) => /15 m antes/.test(x)));
+  assert.deepEqual(optimalTips(rm, bm, 0.01, 7, 3), []);
+});

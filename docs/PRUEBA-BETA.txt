@@ -1,5 +1,11 @@
 iFUEL BETA - GUIA DE LA PRUEBA
 ==============================
+NOVEDAD BETA.72
+- Salida de carrera: el standings ya no se queda con 13-18 coches los primeros segundos (iRacing daba posición solo a parte del pelotón); se completan con el resto por orden de parrilla.
+- Layout libre: los widgets solo se ven con el coche en pista (no en garaje, replay ni menús). Opción Pantalla y posición > "Ocultar widgets fuera del coche". En modo edición siempre se ven.
+- Análisis: "Vuelta óptima: dónde ganar tiempo" con consejos por curva (frenada, presión, mínima, aceleración) comparando tu mejor vuelta con la mejor zona de cualquier otra.
+- Nombre del circuito con tildes reparado (Autódromo José Carlos Pace).
+- Electron 45; fuga de listeners del fichero de frases del spotter corregida.
 
 NOVEDAD BETA.71 - NOMBRE EN EL TRAFICO DEL DASHBOARD
  - ARREGLADO: la tarjeta de tráfico del Dashboard (layout libre y pitboard) no mostraba el nombre. Ahora sale "#41 J. Ellul" delante y detrás, tomado del dato del rival directo (antes dependía del standings y fallaba en boxes y al empezar).

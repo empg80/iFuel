@@ -4,7 +4,7 @@ export type IbtCornerMetrics = {
   throttleAfterApexM: number | null; exitKph: number; gear: number;
 };
 export type IbtCorner = {
-  potentialS?: number; bestZoneLap?: number;
+  potentialS?: number; bestZoneLap?: number; optimalTips?: string[];
   id: number; apexM: number; zoneStartM: number; zoneEndM: number; ref: IbtCornerMetrics; lossAvgS: number | null;
   incidents: { lap: number; lossS: number }[]; tips: string[];
   stats: { minKphStd: number | null; brakeStartStdM: number | null; lossStdS: number | null };
