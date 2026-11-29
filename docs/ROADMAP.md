@@ -418,3 +418,11 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 - Aceptado/pendiente: fuse GrantFileProtocolExtraPrivileges sigue activo (la app carga dist por file://); desactivarlo exige probar en Windows que los modulos de Vite siguen cargando. Opcional: EnableEmbeddedAsarIntegrityValidation.
 
 - beta.72: parrilla parcial en salida (mergeMissingCars), widgets solo en coche (hideOutOfCar), vuelta óptima con consejos (optimalTips), fixName en WeekendInfo. Pendiente: perfil sintético de vuelta óptima como tercera serie; README y release estable tras validar.
+
+## Después de la release estable v0.1.0 (anotado 29 nov)
+- Publicar el teaser (iFuel-teaser.mp4, 38 s) y el vídeo explicativo (v2, 2:42) en YouTube, junto con la release final.
+- Crear el Discord de Racing Day que reúna iFuel, iRacing Optimizer, liveries/skins de Trading Paints y los directos.
+  - Categorías previstas: Racing Day (bienvenida, normas, anuncios), Comunidad, iFuel, iRacing Optimizer, Liveries y skins, Directos y vídeos, Carreras.
+  - Roles: Admin, Beta tester, Diseñador, Miembro. Soporte y bugs como foros con etiquetas; webhook de GitHub para anunciar releases.
+  - Preparar: textos de bienvenida/normas, mensaje fijado de soporte (cómo generar el informe de beta), icono y banner; enlace de invitación en el README.
+- Vídeos: sustituir la captura de Análisis por una real de la beta.72 (mapa, comparar, vuelta óptima); valorar pasar el Pit Clear Air a español.
