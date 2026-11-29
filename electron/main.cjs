@@ -1284,6 +1284,8 @@ function recreateMainWindow() {
   const old = mainWindow;
   mainWindow = null; // así el 'closed' de la ventana vieja no cuenta como "última ventana cerrada"
   readSpotterPhrases(); // crea spotter-frases.json con los valores por defecto la primera vez
+  // un solo vigilante aunque se recree la ventana (antes se acumulaba uno por cambio de layout)
+  fs.unwatchFile(spotterPhrasesPath);
   fs.watchFile(spotterPhrasesPath, { interval: 1500 }, () => pushSpotterPhrases());
   createWindow();
   if (old && !old.isDestroyed()) old.destroy();
@@ -1507,6 +1509,10 @@ function generateBetaReport({ reveal = false, name = null } = {}) {
         modoVentanaForzado: forceWindowed,
         overlay: { ...overlayState },
         monitores: screen.getAllDisplays().map((d) => ({ id: d.id, bounds: d.bounds, scale: d.scaleFactor })),
+        // memoria (MB) y CPU acumulada por proceso en el momento del informe: sirve para vigilar fugas
+        procesos: app.getAppMetrics().map((m) => ({
+          tipo: m.type, pid: m.pid, memoriaMB: Math.round((m.memory?.workingSetSize ?? 0) / 1024), cpuPct: Math.round((m.cpu?.percentCPUUsage ?? 0) * 10) / 10,
+        })),
       },
     });
     console.log(`[iFuel] Informe beta: ${zipPath} (${included.length} archivos)`);

@@ -409,3 +409,10 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 - Layout libre: ocultar los widgets cuando no se esta en el coche (isInGarage / sin iRacing / replay) y mostrarlos al pasar a pista (practica, qualy, carrera). Casilla "Ocultar widgets fuera del coche" en Pantalla y posicion (activada por defecto); retardo ~1 s para evitar parpadeos; en modo edicion de posiciones se muestran siempre. Pitboard y OBS no cambian.
 - Esperar antes el informe de la carrera multicategoria con la beta.71.
 - Analisis (pedido 29-nov): que la vuelta rapida se compare con la vuelta optima (ideal = mejor tiempo de cada zona/curva de toda la sesion, ya calculado en summary.idealS/potentialS) y de consejos concretos por curva para acercarse a ella (frenada, velocidad minima, salida). Ahora "Solo vuelta rapida" solo muestra la referencia sin comparar. Idea: perfil sintetico de la vuelta optima (tramos de la mejor zona de cada curva) como tercera serie y lista de "donde ganar" con tips ordenados por potencial.
+
+## Revision post-Electron 45 (29-nov)
+- Informe de 140 min con beta.71/Electron 45.5.0 (35 coches, 2 clases): sin errores en el log. Spotter de trafico rapido OK en multiclase (452 avisos de otra clase, 14 de la misma).
+- Seguridad: contextIsolation+sandbox+sin nodeIntegration, CSP estricta (connect-src solo ws://127.0.0.1:7071), navegacion y ventanas bloqueadas, permisos denegados, fuses verificados en afterPack. npm audit --omit=dev: 0 vulnerabilidades; quedan avisos solo en herramientas de build (brace-expansion/minimatch en electron-builder y eslint, no se empaquetan); arreglo requiere electron-builder 24 (retroceso), descartado.
+- Fuga corregida: fs.watchFile del spotter-frases se acumulaba en cada recreacion de ventana (MaxListenersWarning del 21-nov); ahora unwatchFile antes de vigilar.
+- El informe beta incluye ahora memoria y CPU por proceso (resumen.json > procesos) para vigilar fugas.
+- Aceptado/pendiente: fuse GrantFileProtocolExtraPrivileges sigue activo (la app carga dist por file://); desactivarlo exige probar en Windows que los modulos de Vite siguen cargando. Opcional: EnableEmbeddedAsarIntegrityValidation.
