@@ -426,3 +426,11 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
   - Roles: Admin, Beta tester, Diseñador, Miembro. Soporte y bugs como foros con etiquetas; webhook de GitHub para anunciar releases.
   - Preparar: textos de bienvenida/normas, mensaje fijado de soporte (cómo generar el informe de beta), icono y banner; enlace de invitación en el README.
 - Vídeos: sustituir la captura de Análisis por una real de la beta.72 (mapa, comparar, vuelta óptima); valorar pasar el Pit Clear Air a español.
+
+## Informes de sesión en la release estable (anotado 29 nov)
+- Hoy (betas) el informe zip se genera al cerrar y se abre la carpeta (`showItemInFolder`, también al arrancar la guía). En la v0.1.0 estable:
+  - Seguir generando el informe en `Documentos/iFuel-beta` (útil para soporte), pero **sin abrir la carpeta automáticamente** ni la guía de prueba.
+  - Menú (Avanzado o Ayuda): "Abrir carpeta de informes" (ya existe, mantenerlo) solo a petición.
+  - Nuevo: "Borrar informes…" con confirmación y recuento de archivos/MB; opción de conservar solo los N últimos y/o borrar los de más de X días.
+  - Valorar un ajuste "Generar informes de sesión" (activado por defecto) y dejar claro en el README qué contiene el informe y que nunca se envía solo.
+- Mantener el comportamiento actual en las betas (Kike necesita el zip a mano para enviarlo).
