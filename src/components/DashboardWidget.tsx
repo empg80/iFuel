@@ -49,12 +49,12 @@ export const DashboardWidget: React.FC<{ state: IfuelState | null }> = ({ state 
   const behind = state?.relativeBehind ?? null;
   const ft = state?.fastTraffic ?? null;
   const clsIdx = (id: number | null | undefined) => (state?.classColorIndexById?.[id ?? -1] ?? 0) % 6;
-  const nameOf = (carNum: string | number | null | undefined) =>
-    shortDriverName(state?.standings?.find((r) => String(r.carNumber) === String(carNum))?.driverName);
+  const nameOf = (carNum: string | number | null | undefined, direct?: string | null) =>
+    shortDriverName(direct) || shortDriverName(state?.standings?.find((r) => String(r.carNumber) === String(carNum))?.driverName);
   const ladder: { key: string; num: string; name: string; note: string; gap: string; cls: number; tone: string }[] = [];
-  if (ahead) ladder.push({ key: "a", num: `#${ahead.carNum ?? "?"}`, name: nameOf(ahead.carNum), note: "delante", gap: f1(ahead.gapSeconds), cls: clsIdx(ahead.classId), tone: "" });
+  if (ahead) ladder.push({ key: "a", num: `#${ahead.carNum ?? "?"}`, name: nameOf(ahead.carNum, ahead.driverName), note: "delante", gap: f1(ahead.gapSeconds), cls: clsIdx(ahead.classId), tone: "" });
   ladder.push({ key: "me", num: "TÚ", name: "", note: me ? `P${me.position}` : "", gap: "", cls: clsIdx(me?.classId), tone: "me" });
-  if (behind) ladder.push({ key: "b", num: `#${behind.carNum ?? "?"}`, name: nameOf(behind.carNum), note: "detrás", gap: f1(behind.gapSeconds), cls: clsIdx(behind.classId), tone: "" });
+  if (behind) ladder.push({ key: "b", num: `#${behind.carNum ?? "?"}`, name: nameOf(behind.carNum, behind.driverName), note: "detrás", gap: f1(behind.gapSeconds), cls: clsIdx(behind.classId), tone: "" });
   if (ft && ft.carNum != null) ladder.push({ key: "f", num: `#${ft.carNum}`, name: nameOf(ft.carNum), note: `MÁS RÁPIDO · ${Math.max(1, Math.round(ft.catchInSeconds))} s`, gap: f1(ft.gapSeconds), cls: clsIdx(ft.classId), tone: "fast" });
 
   const cell = (label: string, v: React.ReactNode, tone = "") => (

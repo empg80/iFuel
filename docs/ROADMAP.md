@@ -401,3 +401,6 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 
 ## Beta.70
 - Electron 40.10.6 -> 45.5.0 (40 fuera de soporte). Sin otros cambios; validar overlay/click-through, atajos, bandeja, replay, pitboard, notificaciones y audio.
+
+## Beta.71
+- Fix: nombre del rival en el trafico del Dashboard (usaba el standings y no llegaba; ahora relative.ahead/behind.driverName con respaldo al standings).

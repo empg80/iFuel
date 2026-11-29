@@ -8,6 +8,7 @@ import { interpolateFuelAtLine } from "./utils/fuelInterpolation";
 
 type RelativeCar = {
   carNum: number | string | null;
+  driverName?: string | null;
   position?: number | null;
   gapSeconds: number | null;
   lastLap: number | null;

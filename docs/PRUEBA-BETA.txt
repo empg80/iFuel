@@ -1,6 +1,10 @@
 iFUEL BETA - GUIA DE LA PRUEBA
 ==============================
 
+NOVEDAD BETA.71 - NOMBRE EN EL TRAFICO DEL DASHBOARD
+ - ARREGLADO: la tarjeta de tráfico del Dashboard (layout libre y pitboard) no mostraba el nombre. Ahora sale "#41 J. Ellul" delante y detrás, tomado del dato del rival directo (antes dependía del standings y fallaba en boxes y al empezar).
+ - Resto igual que la beta.70 (Electron 45).
+
 NOVEDAD BETA.70 - MOTOR ELECTRON 45 (SIN OTROS CAMBIOS)
  - Electron 40 ya no recibe parches de seguridad (el soporte cubre solo las 3 últimas versiones). Esta beta es igual que la 69 pero con Electron 45.5.0 (Chromium/Node actuales).
  - Qué mirar (todo lo que depende del motor): overlay transparente sin parpadeos y con clics que atraviesan hacia iRacing, atajos Ctrl+Shift+L/H, bandeja, ventana de replay, pitboard en el monitor pequeño, notificaciones, voz del spotter, Análisis (abrir .ibt), widgets OBS en el navegador, cierre limpio con el informe beta.
