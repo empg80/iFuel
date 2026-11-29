@@ -1510,7 +1510,7 @@ function generateBetaReport({ reveal = false, name = null } = {}) {
         overlay: { ...overlayState },
         monitores: screen.getAllDisplays().map((d) => ({ id: d.id, bounds: d.bounds, scale: d.scaleFactor })),
         // memoria (MB) y CPU acumulada por proceso en el momento del informe: sirve para vigilar fugas
-        procesos: app.getAppMetrics().map((m) => ({
+        procesos: (app.getAppMetrics?.() ?? []).map((m) => ({
           tipo: m.type, pid: m.pid, memoriaMB: Math.round((m.memory?.workingSetSize ?? 0) / 1024), cpuPct: Math.round((m.cpu?.percentCPUUsage ?? 0) * 10) / 10,
         })),
       },
