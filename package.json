@@ -1,7 +1,7 @@
 {
   "name": "ifuel",
   "private": true,
-  "version": "0.1.0-beta.69",
+  "version": "0.1.0-beta.70",
   "license": "MIT",
   "type": "module",
   "main": "electron/main.cjs",
@@ -32,7 +32,7 @@
     "@vitejs/plugin-react": "^5.1.1",
     "concurrently": "^9.2.1",
     "cross-env": "^10.1.0",
-    "electron": "^40.4.1",
+    "electron": "^45.5.0",
     "electron-builder": "^26.8.1",
     "eslint": "^9.39.1",
     "eslint-config-prettier": "^10.1.8",

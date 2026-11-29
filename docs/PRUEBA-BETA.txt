@@ -1,6 +1,10 @@
 iFUEL BETA - GUIA DE LA PRUEBA
 ==============================
 
+NOVEDAD BETA.70 - MOTOR ELECTRON 45 (SIN OTROS CAMBIOS)
+ - Electron 40 ya no recibe parches de seguridad (el soporte cubre solo las 3 últimas versiones). Esta beta es igual que la 69 pero con Electron 45.5.0 (Chromium/Node actuales).
+ - Qué mirar (todo lo que depende del motor): overlay transparente sin parpadeos y con clics que atraviesan hacia iRacing, atajos Ctrl+Shift+L/H, bandeja, ventana de replay, pitboard en el monitor pequeño, notificaciones, voz del spotter, Análisis (abrir .ibt), widgets OBS en el navegador, cierre limpio con el informe beta.
+
 NOVEDAD BETA.69 - PITBOARD, ANALISIS Y CORRECCIONES (CANDIDATA A FINAL)
  - Pitboard: PARADAS PREVISTAS ya se ve completo; REGLAS DE LA CARRERA pasa a la columna derecha; las pestañas inferiores ya no tapan el final del standings.
  - Dashboard: la tarjeta de tráfico muestra "#35 N. Apellido" delante y detrás.

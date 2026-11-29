@@ -398,3 +398,6 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 - Hecho: pitboard (paradas completas, reglas a la derecha, pestañas sin tapar), nombre en trafico del Dashboard, mapa + vuelta rapida + comparar .ibt de otro piloto en Analisis, spotter monoclase, reparacion de tildes (limitada: el dato llega ya roto del SDK), consumo en vuelta 0 desde historico, monitor del overlay por posicion.
 - Limitacion conocida: nombres con tilde poco frecuentes se ven con "?" (irsdk-node lee el YAML como UTF-8 y pierde el byte; arreglo real = recompilar el modulo nativo).
 - Pendiente: validar en iRacing; Electron >=42 en beta aparte (opcional antes de la final).
+
+## Beta.70
+- Electron 40.10.6 -> 45.5.0 (40 fuera de soporte). Sin otros cambios; validar overlay/click-through, atajos, bandeja, replay, pitboard, notificaciones y audio.
