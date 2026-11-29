@@ -18,12 +18,15 @@ test("overlay solo con layout free, salvo que el usuario lo desactive o se fuerc
 
 test("pickDisplay devuelve el monitor elegido o el principal si ya no existe", () => {
   const screen = {
-    getAllDisplays: () => [{ id: 1 }, { id: 7 }],
+    getAllDisplays: () => [{ id: 1, bounds: { x: 0, y: 0, width: 5120, height: 1440 } }, { id: 7, bounds: { x: 1921, y: -800, width: 1280, height: 800 } }],
     getPrimaryDisplay: () => ({ id: 1 }),
   };
   assert.equal(pickDisplay(screen, 7).id, 7);
   assert.equal(pickDisplay(screen, 99).id, 1, "monitor desconectado -> principal");
   assert.equal(pickDisplay(screen, null).id, 1);
+  const b = screen.getAllDisplays().find((d) => d.id === 7).bounds;
+  assert.equal(pickDisplay(screen, 12345, { ...b }).id, 7, "id renumerado -> se reconoce por posición");
+  assert.equal(pickDisplay(screen, 12345, { x: 9, y: 9, width: 9, height: 9 }).id, 1);
 });
 
 test("opciones de overlay: transparente, sin marco, encima, sin foco, sin barra de tareas y oculta al crearse", () => {

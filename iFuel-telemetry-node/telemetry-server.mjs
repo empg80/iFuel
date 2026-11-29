@@ -1,4 +1,5 @@
 // telemetry-server.mjs
+import { fixSessionNames } from "./nameFix.mjs";
 import { penaltyFromFlags } from "./penalty.mjs";
 import { relativeGapSeconds } from "./relativeGap.mjs";
 import { computeStandingsGaps } from "./standingsGaps.mjs";
@@ -323,7 +324,7 @@ function startTelemetryLoop(
     // El YAML de sesion solo cambia cuando sube su version: no lo re-parseamos en cada tick
     const sessionVersion = sdk.getSessionVersionNum();
     if (!sessionCache.data || sessionVersion !== sessionCache.version) {
-      const fresh = sdk.getSessionData();
+      const fresh = fixSessionNames(sdk.getSessionData());
       if (fresh) sessionCache = { version: sessionVersion, data: fresh };
     }
     const session = sessionCache.data;
@@ -1130,8 +1131,11 @@ standings.sort((a, b) => a.position - b.position);
     }
     histEntry = history.get(histKey);
     const histFuel = histEntry?.fuelPerLap ?? null;
-    const fpl = pitStrategyParams.fuelPerLap ?? measuredFuelPerLap ?? histFuel;
-    const fplSource = pitStrategyParams.fuelPerLap != null ? "laps" : measuredFuelPerLap != null ? "measured" : histFuel != null ? "history" : null;
+    // Con menos de una vuelta medida (p. ej. vuelta de formación, a ritmo lento) el consumo medido engaña:
+    // si hay histórico de este circuito y coche se usa ese hasta tener una vuelta completa.
+    const useMeasured = measuredFuelPerLap != null && (fuelModel.lapsMeasured >= 1 || histFuel == null);
+    const fpl = pitStrategyParams.fuelPerLap ?? (useMeasured ? measuredFuelPerLap : null) ?? histFuel;
+    const fplSource = pitStrategyParams.fuelPerLap != null ? "laps" : useMeasured ? "measured" : histFuel != null ? "history" : null;
     const pitPct = Number(driverInfo.DriverPitTrkPct);
     // en replay el combustible vale 0: no hay plan que calcular
     const plan = fpl > 0 && fuelMax > 0 && !telemetry.IsReplayPlaying?.value?.[0]

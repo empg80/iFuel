@@ -246,6 +246,7 @@ const DEFAULT_OVERLAY_STATE = {
   spotterMuted: [], // avisos de voz silenciados uno a uno
   spotterTestNonce: 0,
   overlayDisplayId: null, // monitor donde se dibuja el overlay (null = principal)
+  overlayDisplayBounds: null, // {x,y,width,height} de ese monitor: Windows puede cambiar el id entre sesiones, se reconoce por posición
 };
 
 function validateOverlayState(candidate) {
@@ -311,6 +312,10 @@ function validateOverlayState(candidate) {
   if (candidate.replayGuides != null && typeof candidate.replayGuides !== "boolean") return false;
   if (candidate.replayPhaseS != null && ![5, 10, 15, 20].includes(candidate.replayPhaseS)) return false;
 
+  if (candidate.overlayDisplayBounds != null) {
+    const b = candidate.overlayDisplayBounds;
+    if (typeof b !== "object" || !["x", "y", "width", "height"].every((k) => Number.isFinite(b[k]))) return false;
+  }
   if (
     candidate.overlayDisplayId != null &&
     !Number.isInteger(candidate.overlayDisplayId)
@@ -371,7 +376,7 @@ const SPOTTER_PHRASES_DEFAULT = {
   twoRight: "Dos a la derecha",
   clear: "Libre",
   fastClass: "{clase} por detrás, número {numero}",
-  fastClassNoName: "Clase rápida por detrás, número {numero}",
+  fastClassNoName: "Bandera azul, coche número {numero} por detrás",
   debris: "Debris",
   incident: "Coche parado",
   yellow: "Amarilla",
@@ -393,7 +398,14 @@ function readSpotterPhrases() {
     if (!fs.existsSync(spotterPhrasesPath)) {
       fs.writeFileSync(spotterPhrasesPath, JSON.stringify(SPOTTER_PHRASES_DEFAULT, null, 2), "utf8");
     }
-    return JSON.parse(fs.readFileSync(spotterPhrasesPath, "utf8"));
+    const phrases = JSON.parse(fs.readFileSync(spotterPhrasesPath, "utf8"));
+    // Migración (beta.69): el texto antiguo decía "Clase rápida" aunque solo hubiera una clase. Solo se cambia si sigue siendo el de fábrica.
+    const OLD_NO_NAME = ["Clase rápida por detrás, número {numero}"];
+    if (OLD_NO_NAME.includes(phrases.fastClassNoName)) {
+      phrases.fastClassNoName = SPOTTER_PHRASES_DEFAULT.fastClassNoName;
+      fs.writeFileSync(spotterPhrasesPath, JSON.stringify(phrases, null, 2), "utf8");
+    }
+    return phrases;
   } catch (err) {
     console.warn("[iFuel] spotter-frases.json no se pudo leer (se usan las frases por defecto):", err.message);
     return {};
@@ -509,9 +521,10 @@ handleTrusted("ibt:pick", async (event) => {
   return { path: p, name: path.basename(p) };
 });
 
-handleTrusted("ibt:analyze", (event, filePath) => {
+handleTrusted("ibt:analyze", (event, filePath, otherPath) => {
   if (!mainWindow || event.sender !== mainWindow.webContents) return { ok: false, error: "Origen no válido" };
   if (!isIbtAllowed(filePath)) return { ok: false, error: "Archivo no permitido" };
+  if (otherPath != null && !isIbtAllowed(otherPath)) return { ok: false, error: "Archivo de comparación no permitido" };
   const baseDir = isDev ? path.join(__dirname, "..") : path.join(__dirname, "..", "..");
   const workerPath = path.join(baseDir, "iFuel-telemetry-node", "ibt", "ibtWorker.mjs");
   return new Promise((resolve) => {
@@ -520,7 +533,7 @@ handleTrusted("ibt:analyze", (event, filePath) => {
     try {
       // Límites: un .ibt dañado o enorme no puede colgar ni agotar la memoria de la app
       const w = new Worker(workerPath, {
-        workerData: { path: path.resolve(filePath) },
+        workerData: { path: path.resolve(filePath), otherPath: otherPath != null ? path.resolve(otherPath) : null },
         resourceLimits: { maxOldGenerationSizeMb: 1536 },
       });
       const timer = setTimeout(() => {
@@ -640,7 +653,7 @@ function syncWindowMode() {
     return true;
   }
   if (windowIsOverlay) {
-    const display = overlayWindow.pickDisplay(screen, overlayState.overlayDisplayId);
+    const display = overlayWindow.pickDisplay(screen, overlayState.overlayDisplayId, overlayState.overlayDisplayBounds);
     overlayWindow.applyOverlayBehavior(mainWindow, {
       locked: overlayState.widgetsLocked,
       bounds: display.bounds,
@@ -824,6 +837,7 @@ function buildLegacyMenuTemplate() {
             checked: (overlayState.overlayDisplayId ?? primaryDisplay.id) === d.id,
             click: () => {
               overlayState.overlayDisplayId = d.id;
+              overlayState.overlayDisplayBounds = { x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height };
               saveOverlayState();
               sendOverlayState();
             },
@@ -1300,7 +1314,7 @@ function toggleVisible() {
       mainWindow.setIgnoreMouseEvents(true);
     } else {
       mainWindow.setOpacity(1);
-      const display = overlayWindow.pickDisplay(screen, overlayState.overlayDisplayId);
+      const display = overlayWindow.pickDisplay(screen, overlayState.overlayDisplayId, overlayState.overlayDisplayBounds);
       overlayWindow.applyOverlayBehavior(mainWindow, { locked: overlayState.widgetsLocked, bounds: display.bounds });
       if (!mainWindow.isVisible()) mainWindow.showInactive();
       mainWindow.webContents.invalidate();
@@ -1528,7 +1542,7 @@ function readWindowBounds(key = windowKey()) {
 function resolveWindowGeometry(key = windowKey()) {
   const displays = screen.getAllDisplays();
   const saved = readWindowBounds(key);
-  const overlayDisplay = overlayWindow.pickDisplay(screen, overlayState.overlayDisplayId);
+  const overlayDisplay = overlayWindow.pickDisplay(screen, overlayState.overlayDisplayId, overlayState.overlayDisplayBounds);
   let bounds = saved ? overlayWindow.pickWindowBounds(saved.bounds, displays) : null;
   // Entradas antiguas (sin displayId) que quedaron en el monitor del juego, habiendo otro monitor: se descartan
   // (un pitboard encima del juego no sirve y era lo que pasaba al pasar de libre a pitboard).
@@ -1582,7 +1596,7 @@ function createWindow() {
   const overlay = overlayWindow.shouldUseOverlay(overlayState, { forceWindowed });
   const geometry = overlay ? null : resolveWindowGeometry();
   const windowBounds = geometry ? geometry.bounds : null;
-  const display = overlayWindow.pickDisplay(screen, overlayState.overlayDisplayId);
+  const display = overlayWindow.pickDisplay(screen, overlayState.overlayDisplayId, overlayState.overlayDisplayBounds);
 
   const win = new BrowserWindow(
     overlayWindow.buildMainWindowOptions({

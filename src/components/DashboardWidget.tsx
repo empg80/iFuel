@@ -3,6 +3,7 @@ import type { IfuelState } from "../useIfuelWebSocket";
 import type { TyreCorner } from "../types/car";
 import { pitCall } from "../utils/pitCall";
 import { buildRibbon, gearLabel, rpmFraction, shiftState } from "../utils/dashModel";
+import { shortDriverName } from "../utils/driverName";
 import { clockStr, deltaStr, lapStr } from "./pitboard/fmt";
 
 const ARC = 358; // longitud del arco de RPM (270°)
@@ -48,11 +49,13 @@ export const DashboardWidget: React.FC<{ state: IfuelState | null }> = ({ state 
   const behind = state?.relativeBehind ?? null;
   const ft = state?.fastTraffic ?? null;
   const clsIdx = (id: number | null | undefined) => (state?.classColorIndexById?.[id ?? -1] ?? 0) % 6;
-  const ladder: { key: string; num: string; note: string; gap: string; cls: number; tone: string }[] = [];
-  if (ahead) ladder.push({ key: "a", num: `#${ahead.carNum ?? "?"}`, note: "delante", gap: f1(ahead.gapSeconds), cls: clsIdx(ahead.classId), tone: "" });
-  ladder.push({ key: "me", num: "TÚ", note: me ? `P${me.position}` : "", gap: "", cls: clsIdx(me?.classId), tone: "me" });
-  if (behind) ladder.push({ key: "b", num: `#${behind.carNum ?? "?"}`, note: "detrás", gap: f1(behind.gapSeconds), cls: clsIdx(behind.classId), tone: "" });
-  if (ft && ft.carNum != null) ladder.push({ key: "f", num: `#${ft.carNum}`, note: `MÁS RÁPIDO · ${Math.max(1, Math.round(ft.catchInSeconds))} s`, gap: f1(ft.gapSeconds), cls: clsIdx(ft.classId), tone: "fast" });
+  const nameOf = (carNum: string | number | null | undefined) =>
+    shortDriverName(state?.standings?.find((r) => String(r.carNumber) === String(carNum))?.driverName);
+  const ladder: { key: string; num: string; name: string; note: string; gap: string; cls: number; tone: string }[] = [];
+  if (ahead) ladder.push({ key: "a", num: `#${ahead.carNum ?? "?"}`, name: nameOf(ahead.carNum), note: "delante", gap: f1(ahead.gapSeconds), cls: clsIdx(ahead.classId), tone: "" });
+  ladder.push({ key: "me", num: "TÚ", name: "", note: me ? `P${me.position}` : "", gap: "", cls: clsIdx(me?.classId), tone: "me" });
+  if (behind) ladder.push({ key: "b", num: `#${behind.carNum ?? "?"}`, name: nameOf(behind.carNum), note: "detrás", gap: f1(behind.gapSeconds), cls: clsIdx(behind.classId), tone: "" });
+  if (ft && ft.carNum != null) ladder.push({ key: "f", num: `#${ft.carNum}`, name: nameOf(ft.carNum), note: `MÁS RÁPIDO · ${Math.max(1, Math.round(ft.catchInSeconds))} s`, gap: f1(ft.gapSeconds), cls: clsIdx(ft.classId), tone: "fast" });
 
   const cell = (label: string, v: React.ReactNode, tone = "") => (
     <div className={`dash-set ${tone}`}><span>{label}</span><b>{v}</b></div>
@@ -117,7 +120,7 @@ export const DashboardWidget: React.FC<{ state: IfuelState | null }> = ({ state 
           {ladder.map((r) => (
             <div key={r.key} className={`dash-row ${r.tone}`}>
               <i style={{ background: `var(--class-${r.cls})` }} />
-              <b>{r.num}</b><span>{r.note}</span><em>{r.gap}</em>
+              <b>{r.num}</b>{r.name && <u className="dash-row__name">{r.name}</u>}<span>{r.note}</span><em>{r.gap}</em>
             </div>
           ))}
         </div>

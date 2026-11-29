@@ -393,3 +393,8 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 
 ## Test 29-nov (Porsche Cup) - pendiente, sin implementar
 - Spotter: en monoclase dice "Clase rapida por detras, numero X" y deberia ser "Coche rapido por detras, numero X". Causa: fastTraffic marca sameClass=true (coche de tu clase que te dobla) y usa fastClassNoName; el valor por defecto que escribe electron/main.cjs (SPOTTER_PHRASES_DEFAULT: "Clase rapida por detras, numero {numero}") difiere de src/spotter/phrases.ts ("Bandera azul, coche numero {numero} por detras") y como spotter-frases.json ya existe en userData manda el de main.cjs. Arreglo: unificar defaults, texto "Coche rapido por detras, numero {numero}", y migrar el archivo del usuario si aun contiene el texto antiguo. Comprobar que existe el audio grabado de esa frase (voices/*.json) o que cae a voz TTS.
+
+## Beta.69 (candidata a final)
+- Hecho: pitboard (paradas completas, reglas a la derecha, pestañas sin tapar), nombre en trafico del Dashboard, mapa + vuelta rapida + comparar .ibt de otro piloto en Analisis, spotter monoclase, reparacion de tildes (limitada: el dato llega ya roto del SDK), consumo en vuelta 0 desde historico, monitor del overlay por posicion.
+- Limitacion conocida: nombres con tilde poco frecuentes se ven con "?" (irsdk-node lee el YAML como UTF-8 y pierde el byte; arreglo real = recompilar el modulo nativo).
+- Pendiente: validar en iRacing; Electron >=42 en beta aparte (opcional antes de la final).

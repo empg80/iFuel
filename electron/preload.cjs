@@ -43,7 +43,7 @@ contextBridge.exposeInMainWorld("ifuelOverlay", {
   /** Análisis de vueltas desde .ibt */
   ibtList: () => ipcRenderer.invoke("ibt:list"),
   ibtPick: () => ipcRenderer.invoke("ibt:pick"),
-  ibtAnalyze: (p) => ipcRenderer.invoke("ibt:analyze", p),
+  ibtAnalyze: (p, other) => ipcRenderer.invoke("ibt:analyze", p, other ?? null),
 
   getState: () => ipcRenderer.invoke("overlay:get-state"),
 

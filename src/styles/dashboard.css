@@ -62,3 +62,7 @@
 
 .dash-ring--lim{border-color:var(--a);box-shadow:0 0 18px rgba(255,184,61,.55) inset}
 .dash-lim{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:2;padding:2px 10px;border-radius:6px;background:var(--a);color:#10151f;font-size:14px;font-weight:800;letter-spacing:.08em}
+
+/* beta.69: nombre del rival junto al número */
+.dash-row b{width:auto;min-width:34px;flex:none}
+.dash-row__name{text-decoration:none;font-size:13px;font-weight:600;color:#e8edf4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto;max-width:48%}

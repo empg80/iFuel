@@ -105,7 +105,6 @@ export const PitboardLayout: React.FC<PitboardLayoutProps> = ({ state, raceStand
       </div>
       <div className="pb-col pb-col--mid">
         <PitPlanCard state={state} />
-        <RaceRulesCard state={state} />
         <TyresStrip tyres={car?.tyres ?? null} compound={car?.compound ?? null} />
       </div>
       <div className="pb-col pb-col--right">
@@ -129,6 +128,7 @@ export const PitboardLayout: React.FC<PitboardLayoutProps> = ({ state, raceStand
             <CarSettings car={car} />
           </>
         )}
+        <RaceRulesCard state={state} />
       </div>
         </>
       )}

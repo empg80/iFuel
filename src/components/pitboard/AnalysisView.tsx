@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import type { IbtAnalysis, IbtProfileLap } from "../../types/ibt";
+import type { IbtAnalysis, IbtOther, IbtProfileLap } from "../../types/ibt";
 import { lapStr } from "./fmt";
 
 type FileItem = { path: string; name: string; size: number; mtimeMs: number };
@@ -59,6 +59,35 @@ const LapTrend: React.FC<{ laps: IbtAnalysis["laps"]; best: number; sel: number 
   );
 };
 
+/** Mapa del circuito (vuelta de referencia coloreada por velocidad) con el número de cada curva. */
+const TrackMap: React.FC<{ map: NonNullable<IbtAnalysis["map"]>; hot: number | null; onHot: (id: number | null) => void }> = ({ map, hot, onHot }) => {
+  const S = 300, pad = 16;
+  const w = map.aspect * (S - 2 * pad), h = map.h * (S - 2 * pad);
+  const ox = (S - w) / 2, oy = (S - h) / 2;
+  const X = (x: number) => ox + x * (S - 2 * pad), Y = (y: number) => oy + y * (S - 2 * pad);
+  const vs = map.pts.map((p) => p[2]);
+  const vmin = Math.min(...vs), vmax = Math.max(...vs);
+  const col = (v: number) => `hsl(${Math.round(((v - vmin) / Math.max(1, vmax - vmin)) * 120)} 85% 55%)`; // rojo lento → verde rápido
+  return (
+    <div className="pb-an__map">
+      <span className="pb-lbl">Circuito · color = velocidad</span>
+      <svg viewBox={`0 0 ${S} ${S}`} role="img" aria-label="Mapa del circuito">
+        {map.pts.map((p, i) => {
+          const q = map.pts[(i + 1) % map.pts.length];
+          return <line key={i} x1={X(p[0])} y1={Y(p[1])} x2={X(q[0])} y2={Y(q[1])} stroke={col(p[2])} strokeWidth={4} strokeLinecap="round" />;
+        })}
+        <circle cx={X(map.start[0])} cy={Y(map.start[1])} r={5} className="pb-an__sf"><title>Salida / meta</title></circle>
+        {map.corners.map((c) => (
+          <g key={c.id} className={hot === c.id ? "pb-an__cn is-hot" : "pb-an__cn"} onMouseEnter={() => onHot(c.id)} onMouseLeave={() => onHot(null)}>
+            <circle cx={X(c.x)} cy={Y(c.y)} r={hot === c.id ? 11 : 9} />
+            <text x={X(c.x)} y={Y(c.y) + 3.5} textAnchor="middle">{c.id}</text>
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+};
+
 /** Pestaña Análisis: informe de vueltas desde los .ibt que iRacing guarda en Documentos\iRacing\telemetry. */
 export const AnalysisView: React.FC = () => {
   const api = typeof window !== "undefined" ? window.ifuelOverlay : undefined;
@@ -71,6 +100,10 @@ export const AnalysisView: React.FC = () => {
   const [err, setErr] = useState<string | null>(null);
   const [rep, setRep] = useState<IbtAnalysis | null>(null);
   const [lapSel, setLapSel] = useState<number | null>(null);
+  const [fastOnly, setFastOnly] = useState<boolean>(() => { try { return localStorage.getItem("ifuel-an-fast") === "1"; } catch { return false; } });
+  const [other, setOther] = useState<{ path: string; name: string } | null>(null);
+  const [hot, setHot] = useState<number | null>(null);
+  const toggleFast = () => setFastOnly((v) => { try { localStorage.setItem("ifuel-an-fast", v ? "0" : "1"); } catch { /* en memoria */ } return !v; });
 
   const refresh = useCallback(async () => {
     if (!api?.ibtList) return;
@@ -80,11 +113,11 @@ export const AnalysisView: React.FC = () => {
   }, [api]);
   useEffect(() => { void refresh(); }, [refresh]);
 
-  const run = useCallback(async (p: string) => {
+  const run = useCallback(async (p: string, otherPath: string | null = null) => {
     if (!api?.ibtAnalyze || !p) return;
     setBusy(true); setErr(null);
     try {
-      const r = await api.ibtAnalyze(p);
+      const r = await api.ibtAnalyze(p, otherPath);
       if (!r.ok) { setErr(r.error ?? "No se pudo analizar el archivo"); setRep(null); return; }
       const a = r.result as IbtAnalysis;
       setRep(a);
@@ -96,6 +129,13 @@ export const AnalysisView: React.FC = () => {
     const f = await api?.ibtPick?.();
     if (f) { setFiles((cur) => [{ path: f.path, name: f.name, size: 0, mtimeMs: Date.now() }, ...cur.filter((x) => x.path !== f.path)]); setSel(f.path); void run(f.path); }
   };
+
+  const pickCompare = async () => {
+    const f = await api?.ibtPick?.();
+    if (f && sel) { setOther({ path: f.path, name: f.name }); void run(sel, f.path); }
+  };
+  const clearCompare = () => { setOther(null); if (sel) void run(sel, null); };
+  const oth: IbtOther | null = rep?.other && !rep.other.error ? rep.other : null;
 
   const ref = rep?.profile?.laps.find((l) => l.lap === rep.reference?.lap) ?? null;
   const cur: IbtProfileLap | null = rep?.profile?.laps.find((l) => l.lap === lapSel) ?? null;
@@ -110,8 +150,11 @@ export const AnalysisView: React.FC = () => {
           {files.length === 0 && <option value="">Sin archivos .ibt</option>}
           {files.map((f) => <option key={f.path} value={f.path}>{f.name}{f.size ? ` · ${fmtMB(f.size)}` : ""} · {fmtDate(f.mtimeMs)}</option>)}
         </select>
-        <button type="button" disabled={!sel || busy} onClick={() => void run(sel)}>{busy ? "Analizando…" : "Analizar"}</button>
+        <button type="button" disabled={!sel || busy} onClick={() => void run(sel, other?.path ?? null)}>{busy ? "Analizando…" : "Analizar"}</button>
         <button type="button" onClick={() => void pickOther()}>Abrir otro .ibt…</button>
+        <button type="button" className={fastOnly ? "on" : ""} aria-pressed={fastOnly} onClick={toggleFast} title="Muestra solo tu mejor vuelta: mapa, curvas y trazas, sin comparar con el resto de la sesión">Solo vuelta rápida</button>
+        <button type="button" disabled={!sel || busy} onClick={() => void pickCompare()} title="Carga el .ibt de otro piloto (mismo circuito) y compara su mejor vuelta con la tuya">Comparar con otro piloto…</button>
+        {other && <button type="button" onClick={clearCompare} title={other.name}>✕ Quitar comparación</button>}
         <button type="button" onClick={() => void refresh()} title="Releer la carpeta">↻</button>
       </div>
 
@@ -137,15 +180,25 @@ export const AnalysisView: React.FC = () => {
               </span>
             )}
           </div>
+          {rep.other?.error && <div className="pb-an__note pb-an__note--warn">Comparación: {rep.other.error}</div>}
+          {oth && (
+            <div className="pb-an__note">
+              Comparando tu mejor vuelta (V{rep.reference?.lap}, {lapStr(rep.reference?.timeS ?? 0)}) con la mejor de {oth.userName ?? "otro piloto"}{oth.car ? ` (${oth.car})` : ""}: V{oth.lap} · <b className="pb-num">{lapStr(oth.timeS ?? 0)}</b>{" "}
+              <small>({sgn((oth.timeS ?? 0) - (rep.reference?.timeS ?? 0))} s frente a ti)</small>
+            </div>
+          )}
           {rep.error && <div className="pb-an__note pb-an__note--warn">{rep.error}. Necesitas al menos una vuelta completa sin pasar por boxes.</div>}
           {rep.summary && rep.summary.comparableLaps < 3 && !rep.error && (
             <div className="pb-an__note">Pocas vueltas limpias ({rep.summary.comparableLaps}): las comparaciones y la consistencia mejoran con 5 o más.</div>
           )}
 
-          {rep.laps.filter((l) => l.clean && l.timeS != null).length > 4 && <LapTrend laps={rep.laps} best={rep.reference?.timeS ?? 0} sel={lapSel} onPick={(n) => rep.profile?.laps.some((p) => p.lap === n) && n !== rep.reference?.lap && setLapSel(n)} />}
+          {!fastOnly && rep.laps.filter((l) => l.clean && l.timeS != null).length > 4 && <LapTrend laps={rep.laps} best={rep.reference?.timeS ?? 0} sel={lapSel} onPick={(n) => rep.profile?.laps.some((p) => p.lap === n) && n !== rep.reference?.lap && setLapSel(n)} />}
 
           <div className="pb-an__grid">
             <div className="pb-an__col">
+              {rep.map && <TrackMap map={rep.map} hot={hot} onHot={setHot} />}
+              {!rep.map && <div className="pb-an__note">Este .ibt no trae posición GPS (Lat/Lon): no se puede dibujar el mapa.</div>}
+              {!fastOnly && <>
               <span className="pb-lbl">Vueltas</span>
               <table className="pb-an__tbl">
                 <thead><tr><th>V</th><th>Tiempo</th><th>vs mejor</th><th></th></tr></thead>
@@ -180,19 +233,37 @@ export const AnalysisView: React.FC = () => {
                   </div>
                 </>
               )}
+              </>}
             </div>
 
             <div className="pb-an__col pb-an__col--wide">
-              {ref && cur && rep.profile && (
+              {ref && rep.profile && (fastOnly || cur) && (
                 <>
                   <div className="pb-an__legend">
-                    <span className="l-ref">Mejor (V{ref.lap})</span><span className="l-cur">V{cur.lap}</span>
-                    <small>Pulsa una vuelta de la tabla para compararla</small>
+                    <span className="l-ref">Mejor (V{ref.lap})</span>
+                    {!fastOnly && cur && <span className="l-cur">V{cur.lap}</span>}
+                    {oth && <span className="l-oth">{oth.userName ?? "Otro piloto"} (V{oth.lap})</span>}
+                    {!fastOnly && <small>Pulsa una vuelta de la tabla para compararla</small>}
                   </div>
-                  <Chart title="Velocidad" unit="km/h" min={0} max={Math.ceil(Math.max(...ref.speed, ...cur.speed) / 20) * 20} series={[{ vals: ref.speed, cls: "ref" }, { vals: cur.speed, cls: "cur" }]} marks={marks} lengthM={rep.meta.trackLengthM} />
-                  <Chart title="Freno" min={0} max={1} h={70} series={[{ vals: ref.brake, cls: "ref" }, { vals: cur.brake, cls: "cur" }]} marks={marks} lengthM={rep.meta.trackLengthM} />
-                  <Chart title="Acelerador" min={0} max={1} h={70} series={[{ vals: ref.throttle, cls: "ref" }, { vals: cur.throttle, cls: "cur" }]} marks={marks} lengthM={rep.meta.trackLengthM} />
-                  <Chart title={`Tiempo perdido acumulado V${cur.lap} vs mejor`} unit="s" zero min={Math.min(-0.2, ...cur.delta)} max={Math.max(0.2, ...cur.delta)} series={[{ vals: cur.delta, cls: "cur" }]} marks={marks} lengthM={rep.meta.trackLengthM} />
+                  {(() => {
+                    const show = fastOnly ? null : cur;
+                    const ser = (k: "speed" | "brake" | "throttle") => [
+                      { vals: ref[k], cls: "ref" },
+                      ...(show ? [{ vals: show[k], cls: "cur" }] : []),
+                      ...(oth?.[k] ? [{ vals: oth[k] as number[], cls: "oth" }] : []),
+                    ];
+                    const deltas = [...(show ? [{ vals: show.delta, cls: "cur" }] : []), ...(oth?.delta ? [{ vals: oth.delta, cls: "oth" }] : [])];
+                    const all = deltas.flatMap((d) => d.vals);
+                    const vmax = Math.ceil(Math.max(...ref.speed, ...(show?.speed ?? []), ...(oth?.speed ?? [])) / 20) * 20;
+                    return (
+                      <>
+                        <Chart title="Velocidad" unit="km/h" min={0} max={vmax} series={ser("speed")} marks={marks} lengthM={rep.meta.trackLengthM} />
+                        <Chart title="Freno" min={0} max={1} h={70} series={ser("brake")} marks={marks} lengthM={rep.meta.trackLengthM} />
+                        <Chart title="Acelerador" min={0} max={1} h={70} series={ser("throttle")} marks={marks} lengthM={rep.meta.trackLengthM} />
+                        {deltas.length > 0 && <Chart title={`Tiempo perdido acumulado${show ? ` V${show.lap}` : ""}${show && oth ? " y" : ""}${oth ? " otro piloto" : ""} vs tu mejor`} unit="s" zero min={Math.min(-0.2, ...all)} max={Math.max(0.2, ...all)} series={deltas} marks={marks} lengthM={rep.meta.trackLengthM} />}
+                      </>
+                    );
+                  })()}
                   <div className="pb-an__marks">{marks.map((m) => <span key={m.label} style={{ left: `${(m.x / rep.meta.trackLengthM) * 100}%` }}>{m.label}</span>)}</div>
                 </>
               )}
@@ -200,15 +271,16 @@ export const AnalysisView: React.FC = () => {
                 <>
                   <span className="pb-lbl pb-an__h">Curvas (referencia = tu mejor vuelta)</span>
                   <table className="pb-an__tbl">
-                    <thead><tr><th>Curva</th><th>m</th><th>Mín km/h</th><th>Frena en</th><th>Freno máx</th><th>Gas tras vértice</th><th>Pérdida media</th><th>Potencial</th><th>σ mín km/h</th></tr></thead>
+                    <thead><tr><th>Curva</th><th>m</th><th>Mín km/h</th><th>Frena en</th><th>Freno máx</th><th>Gas tras vértice</th>{!fastOnly && <><th>Pérdida media</th><th>Potencial</th><th>σ mín km/h</th></>}{oth && <><th>Otro: mín</th><th>Otro: frena en</th><th>Otro vs tú</th></>}</tr></thead>
                     <tbody>
                       {rep.corners.map((c) => (
-                        <tr key={c.id}>
+                        <tr key={c.id} className={hot === c.id ? "is-now" : ""} onMouseEnter={() => setHot(c.id)} onMouseLeave={() => setHot(null)}>
                           <td>T{c.id}</td><td>{c.apexM}</td><td>{c.ref.minKph.toFixed(0)}</td>
                           <td>{c.ref.brakeStartM != null ? `${Math.round(c.ref.brakeStartM)} m` : "sin freno"}</td>
                           <td>{c.ref.peakBrake != null ? `${Math.round(c.ref.peakBrake * 100)} %` : "–"}</td>
                           <td>{c.ref.throttleAfterApexM != null ? `+${Math.round(c.ref.throttleAfterApexM)} m` : "–"}</td>
-                          <td>{sgn(c.lossAvgS, 3)}</td><td>{c.potentialS != null ? `−${c.potentialS.toFixed(3)} (V${c.bestZoneLap})` : "–"}</td><td>{c.stats.minKphStd != null ? c.stats.minKphStd.toFixed(1) : "–"}</td>
+                          {!fastOnly && <><td>{sgn(c.lossAvgS, 3)}</td><td>{c.potentialS != null ? `−${c.potentialS.toFixed(3)} (V${c.bestZoneLap})` : "–"}</td><td>{c.stats.minKphStd != null ? c.stats.minKphStd.toFixed(1) : "–"}</td></>}
+                          {oth && (() => { const o = oth.rows?.find((x) => x.id === c.id); return o ? <><td>{o.minKph.toFixed(0)}</td><td>{o.brakeStartM != null ? `${Math.round(o.brakeStartM)} m` : "sin freno"}</td><td className={o.lossS > 0.005 ? "pb-bad" : o.lossS < -0.005 ? "pb-good" : ""}>{sgn(o.lossS, 3)}</td></> : <><td>–</td><td>–</td><td>–</td></>; })()}
                         </tr>
                       ))}
                     </tbody>
@@ -219,7 +291,7 @@ export const AnalysisView: React.FC = () => {
           </div>
         </>
       )}
-      {!rep && !busy && files.length > 0 && !err && <div className="pb-an__note">Elige un archivo y pulsa Analizar. Se compara cada vuelta limpia con tu mejor vuelta de esa sesión.</div>}
+      {!rep && !busy && files.length > 0 && !err && <div className="pb-an__note">Elige un archivo y pulsa Analizar. Se compara cada vuelta limpia con tu mejor vuelta de esa sesión. Con «Comparar con otro piloto…» puedes cargar su .ibt del mismo circuito.</div>}
     </div>
   );
 };

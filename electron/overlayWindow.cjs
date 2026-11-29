@@ -15,9 +15,16 @@ function shouldUseOverlay(state, { forceWindowed = false } = {}) {
 }
 
 /** Pantalla elegida por el usuario; si ya no existe (monitor desconectado), la principal. */
-function pickDisplay(screen, displayId) {
+function pickDisplay(screen, displayId, savedBounds = null) {
   const displays = screen.getAllDisplays();
-  return displays.find((d) => d.id === displayId) ?? screen.getPrimaryDisplay();
+  const byId = displays.find((d) => d.id === displayId);
+  if (byId) return byId;
+  // Windows puede renumerar los monitores entre sesiones: se busca el que ocupa la misma posición y tamaño
+  if (savedBounds) {
+    const same = displays.find((d) => ["x", "y", "width", "height"].every((k) => d.bounds[k] === savedBounds[k]));
+    if (same) return same;
+  }
+  return screen.getPrimaryDisplay();
 }
 
 /**

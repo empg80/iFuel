@@ -20,4 +20,13 @@ export type IbtAnalysis = {
   corners?: IbtCorner[];
   topLosses?: { id: number; apexM: number; lossAvgS: number; tips: string[]; incidents: { lap: number; lossS: number }[] }[];
   profile?: { stepM: number; reference: number; laps: IbtProfileLap[] };
+  /** Trazado de la vuelta de referencia en 0..1 (puntos [x, y, km/h]); null si el .ibt no trae Lat/Lon. */
+  map?: { aspect: number; h: number; pts: [number, number, number][]; start: [number, number]; corners: { id: number; x: number; y: number }[] } | null;
+  /** Mejor vuelta de otro archivo (otro piloto) del mismo circuito, comparada con la referencia. */
+  other?: IbtOther;
+};
+export type IbtOther = {
+  error?: string; userName?: string | null; car?: string | null; lap?: number; timeS?: number;
+  speed?: number[]; throttle?: number[]; brake?: number[]; delta?: number[];
+  rows?: { id: number; minKph: number; brakeStartM: number | null; peakBrake: number | null; throttleAfterApexM: number | null; lossS: number }[];
 };

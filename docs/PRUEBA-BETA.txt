@@ -1,6 +1,16 @@
 iFUEL BETA - GUIA DE LA PRUEBA
 ==============================
 
+NOVEDAD BETA.69 - PITBOARD, ANALISIS Y CORRECCIONES (CANDIDATA A FINAL)
+ - Pitboard: PARADAS PREVISTAS ya se ve completo; REGLAS DE LA CARRERA pasa a la columna derecha; las pestañas inferiores ya no tapan el final del standings.
+ - Dashboard: la tarjeta de tráfico muestra "#35 N. Apellido" delante y detrás.
+ - Análisis: mapa del circuito con el número de cada curva (color = velocidad; al pasar el ratón por una curva de la tabla se resalta). Botón "Solo vuelta rápida" (mapa, curvas y trazas de tu mejor vuelta). Botón "Comparar con otro piloto…": carga el .ibt de otro piloto del mismo circuito y compara su mejor vuelta con la tuya (trazas, delta y datos por curva).
+ - Spotter: en monoclase ya no dice "clase rápida": dice "Bandera azul, coche número X por detrás" (si tu spotter-frases.json tenía el texto antiguo se actualiza solo).
+ - Nombres con tilde: iRacing los entrega ya rotos al módulo nativo; se reparan los frecuentes (Jiménez, García, Törmänen…) y el resto se ve con "?".
+ - Combustible: en la vuelta de formación/primera vuelta se usa el consumo histórico del circuito y coche en lugar del medido a ritmo lento (daba ~1,9 L/v en vez de ~3,0).
+ - Pantalla del overlay: se recuerda también por posición del monitor, porque Windows cambia el id entre sesiones.
+ - Qué mirar: pitboard (standings completo y reglas a la derecha); en Análisis, el mapa, "Solo vuelta rápida" y comparar con un .ibt de otro piloto (mismo circuito y coche similar); spotter en monoclase; nombres con tilde.
+
 NOVEDAD BETA.68 - AVISO DE ACTUALIZACIONES Y NOMBRES
  - Nombres de piloto en formato "N. Apellido" (standings, relative, battle, replay).
  - Aviso de versión nueva: a los 10 s de arrancar y cada 6 h consulta los releases de GitHub. Si hay una mayor, notificación una vez por versión y entrada "Actualización disponible" en el menú y la bandeja que abre la página de descarga. La instalación es manual.

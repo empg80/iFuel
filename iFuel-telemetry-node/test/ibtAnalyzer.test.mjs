@@ -95,3 +95,25 @@ test("ibtReader: rechaza cabeceras con desplazamientos o tamaños fuera del arch
   bad((c) => c.writeInt32LE(5_000_000, 36)); // bufLen absurdo
   bad((c) => c.writeInt32LE(100_000, 8)); // tickRate absurdo
 });
+
+test("ibt: compara con el archivo de otro piloto del mismo circuito (y sin Lat/Lon no hay mapa)", () => {
+  const b = buildIbt();
+  const a = analyzeIbt(b, b);
+  assert.equal(a.map, null);
+  assert.equal(a.other.error, undefined);
+  assert.equal(a.other.rows.length, a.corners.length);
+  assert.ok(Math.abs(a.other.timeS - a.reference.timeS) < 1e-9);
+  assert.ok(a.other.delta.every((d) => Math.abs(d) < 1e-6));
+  assert.equal(a.other.speed.length, a.profile.laps[0].speed.length);
+});
+
+test("ibt: otro archivo de otro circuito o inválido devuelve error legible, sin romper el análisis", () => {
+  const b = buildIbt();
+  const other = Buffer.from(b);
+  const yamlAt = other.indexOf("Circuito de Prueba");
+  other.write("Circuito Distinto", yamlAt, "latin1");
+  const a = analyzeIbt(b, other);
+  assert.match(a.other.error, /otro circuito/);
+  assert.ok(a.reference);
+  assert.ok(analyzeIbt(b, Buffer.alloc(400)).other.error);
+});

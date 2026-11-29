@@ -234,3 +234,19 @@
 .pb-planner__now b{font-size:22px}.pb-planner__now small{font-size:14px;opacity:.75}
 .pb-planner__warn{padding:8px 12px;border-radius:10px;background:rgba(255,181,71,.14);color:#ffcf85;font-size:14px}
 .pb-an__dot{fill:#ff9f43;cursor:pointer;vector-effect:non-scaling-stroke}.pb-an__dot.best{fill:#5aa9ff}
+
+/* beta.69: las pestañas inferiores ya no tapan el final del standings ni de las columnas; el plan hace scroll si no cabe */
+.pitboard-layout.pb-root { padding-bottom: 42px; }
+.pb-root .pb-plan { overflow-y: auto; scrollbar-width: none; }
+.pb-root .pb-plan::-webkit-scrollbar { display: none; }
+
+/* beta.69: mapa del circuito, vuelta rápida y comparación con otro piloto */
+.pb-an__bar button.on{background:rgba(92,176,255,.28);outline:1px solid #5cb0ff}
+.pb-an__legend .l-oth::before{background:#43e6a0}
+.pb-an__line.oth{stroke:#43e6a0}
+.pb-an__map{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.pb-an__map svg{width:100%;max-height:300px;background:rgba(255,255,255,.03);border-radius:8px}
+.pb-an__sf{fill:#fff;stroke:#0b0e13;stroke-width:2}
+.pb-an__cn circle{fill:#0b0e13;stroke:#e8edf4;stroke-width:1.5;transition:r .1s}
+.pb-an__cn text{fill:#e8edf4;font-size:10px;font-weight:700;pointer-events:none}
+.pb-an__cn.is-hot circle{fill:#5cb0ff;stroke:#fff}.pb-an__cn.is-hot text{fill:#04101f}

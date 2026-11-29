@@ -3,7 +3,7 @@
 import { readIbt, yamlValue } from "./ibtReader.mjs";
 
 const CHANNELS = ["SessionTime", "Lap", "LapDistPct", "LapLastLapTime", "Speed", "Throttle", "Brake", "SteeringWheelAngle", "Gear", "RPM",
-  "LatAccel", "LongAccel", "OnPitRoad", "PlayerTrackSurface", "BrakeABSactive", "FuelLevel"];
+  "LatAccel", "LongAccel", "OnPitRoad", "PlayerTrackSurface", "BrakeABSactive", "FuelLevel", "Lat", "Lon"];
 export const STEP_M = 5;
 
 const KPH = 3.6;
@@ -59,7 +59,8 @@ function resample(d, lap, L, hasNext) {
   }
   const N = Math.floor(L / STEP_M);
   const out = { x: new Float32Array(N), t: new Float32Array(N), speed: new Float32Array(N), throttle: new Float32Array(N), brake: new Float32Array(N),
-    steer: new Float32Array(N), gear: new Int8Array(N), rpm: new Float32Array(N), latG: new Float32Array(N), lonG: new Float32Array(N) };
+    steer: new Float32Array(N), gear: new Int8Array(N), rpm: new Float32Array(N), latG: new Float32Array(N), lonG: new Float32Array(N),
+    lat: d.Lat && d.Lon ? new Float64Array(N) : null, lon: d.Lat && d.Lon ? new Float64Array(N) : null };
   if (xs.length < 10) return null;
   const tStart = crossTime(d, idx[0], L); // instante en que se cruzó la línea (el primer registro ya va por pct≈0)
   let j = 0;
@@ -80,6 +81,7 @@ function resample(d, lap, L, hasNext) {
     out.rpm[k] = lerp(d.RPM);
     out.latG[k] = lerp(d.LatAccel) / 9.81;
     out.lonG[k] = lerp(d.LongAccel) / 9.81;
+    if (out.lat) { out.lat[k] = lerp(d.Lat); out.lon[k] = lerp(d.Lon); }
   }
   return out;
 }
@@ -202,7 +204,8 @@ function zoneTime(l, zs, ze, n) {
   return zs <= ze ? at(ze) - at(zs) : l.timeS - at(zs) + at(ze);
 }
 
-export function analyzeIbt(src) {
+/** Lee un .ibt y devuelve sus vueltas remuestreadas. */
+function prepare(src) {
   const r = readIbt(src, { channels: CHANNELS });
   const d = r.data;
   const n0 = r.records;
@@ -233,6 +236,11 @@ export function analyzeIbt(src) {
     });
   });
   const clean = laps.filter((l) => l.clean && l.timeS > 0);
+  return { r, d, L, n0: r.records, laps, clean, trackName, info };
+}
+
+export function analyzeIbt(src, otherSrc = null) {
+  const { r, n0, L, laps, clean, trackName, info } = prepare(src);
   if (!clean.length) return { meta: { track: trackName, car: info.car, trackLengthM: L, tickRate: r.tickRate }, laps: laps.map(publicLap), error: "No hay vueltas completas sin pasar por boxes" };
 
   const best = clean.reduce((a, b) => (b.timeS < a.timeS ? b : a));
@@ -285,6 +293,8 @@ export function analyzeIbt(src) {
     corners: perCorner.map(({ rows, ...p }) => ({ ...p, rows })),
     topLosses: losses.slice(0, 5).map((p) => ({ id: p.id, apexM: p.apexM, lossAvgS: p.lossAvgS, tips: p.tips, incidents: p.incidents })),
     profile: profileOf(ref, comparable, best),
+    map: buildMap(ref, corners, n),
+    ...(otherSrc ? { other: compareOther(otherSrc, { L, n, ref, corners, trackName }) } : {}),
   };
 }
 
@@ -317,4 +327,48 @@ function profileOf(ref, comparable, best) {
     delta: round(Array.from(l.rs.t, (t, i) => t - ref.t[i]), 3),
   });
   return { stepM: STEP_M, reference: best.n, laps: comparable.map(lapData) };
+}
+
+/** Trazado del circuito (de la vuelta de referencia) en coordenadas normalizadas 0..1 y la posición de cada curva. */
+function buildMap(ref, corners, n) {
+  if (!ref.lat || !ref.lon) return null;
+  const lat0 = ref.lat.reduce((a, v) => a + v, 0) / n, lon0 = ref.lon.reduce((a, v) => a + v, 0) / n;
+  const k = Math.cos((lat0 * Math.PI) / 180);
+  const xs = Array.from(ref.lon, (v) => (v - lon0) * k), ys = Array.from(ref.lat, (v) => -(v - lat0)); // norte arriba
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const span = Math.max(maxX - minX, maxY - minY);
+  if (!(span > 0)) return null;
+  const nx = (i) => Math.round(((xs[i] - minX) / span) * 10000) / 10000, ny = (i) => Math.round(((ys[i] - minY) / span) * 10000) / 10000;
+  const pts = [];
+  for (let i = 0; i < n; i += 4) pts.push([nx(i), ny(i), Math.round(ref.speed[i])]);
+  return {
+    aspect: Math.round(((maxX - minX) / span) * 1000) / 1000, h: Math.round(((maxY - minY) / span) * 1000) / 1000,
+    pts, start: [nx(0), ny(0)], corners: corners.map((c) => ({ id: c.id, x: nx(c.apex), y: ny(c.apex) })),
+  };
+}
+
+/** Mejor vuelta de OTRO piloto/archivo del mismo circuito, comparada con la referencia del archivo principal. */
+function compareOther(src, { L, n, ref, corners, trackName }) {
+  try {
+    const o = prepare(src);
+    if (!o.clean.length) return { error: "El otro archivo no tiene vueltas completas sin pasar por boxes" };
+    if (Math.abs(o.L - L) > 20 || (o.trackName && trackName && o.trackName !== trackName)) {
+      return { error: `El otro archivo es de otro circuito (${o.trackName ?? "?"})` };
+    }
+    const bestO = o.clean.reduce((a, b) => (b.timeS < a.timeS ? b : a));
+    const rs = bestO.rs;
+    if (rs.x.length !== n) return { error: "Los circuitos no coinciden (longitud distinta)" };
+    const round = (a, k = 1) => Array.from(a, (v) => Math.round(v * 10 ** k) / 10 ** k);
+    const rows = corners.map((c) => {
+      const m = cornerMetrics(rs, c, n, ref);
+      return { id: c.id, minKph: m.minKph, brakeStartM: m.brakeStartM, peakBrake: m.peakBrake, throttleAfterApexM: m.throttleAfterApexM, lossS: zoneLoss(rs, ref, c.zoneStart, c.zoneEnd, n) };
+    });
+    return {
+      userName: o.info.userName ?? null, car: o.info.car ?? null, lap: bestO.n, timeS: bestO.timeS,
+      speed: round(rs.speed), throttle: round(rs.throttle, 2), brake: round(rs.brake, 2),
+      delta: round(Array.from(rs.t, (t, i) => t - ref.t[i]), 3), rows,
+    };
+  } catch (e) {
+    return { error: String(e?.message ?? e) };
+  }
 }
