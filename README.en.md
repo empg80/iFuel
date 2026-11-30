@@ -203,7 +203,7 @@ The analysis runs in a separate process so it does not affect the overlay, and i
 
 ## Spotter
 
-A built-in voice assistant using natural pre-recorded Spanish voices (the system voice as a fallback). Each alert can be turned on or off separately, the phrases are editable in `spotter-frases.json` (menu **Spotter → Edit phrases**) and it is muted in the pits and in the replay.
+A built-in voice assistant using natural pre-recorded Spanish voices (the system voice as a fallback). Each alert can be turned on or off separately, the phrases are editable in `spotter-frases.json` (menu **Spotter → Editar frases**) and it is muted in the pits and in the replay.
 
 | Category | Alerts |
 | --- | --- |
