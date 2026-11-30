@@ -20,6 +20,7 @@ Made by [Racing Day](https://www.youtube.com/@RacingDaySimracing) (sim racing, r
 - [Getting started](#getting-started)
 - [The three layouts](#the-three-layouts)
 - [Widgets](#widgets)
+- [Pit Clear Air](#pit-clear-air)
 - [OBS and broadcast](#obs-and-broadcast)
 - [Lap analysis (.ibt)](#lap-analysis-ibt)
 - [Spotter](#spotter)
@@ -61,7 +62,7 @@ Switch from the main window. Each layout remembers its monitor, position and siz
 
 ### Free layout (overlay on the game)
 
-A transparent, always-on-top, click-through window. Each widget can be moved, scaled and enabled or disabled independently. Meant for the monitor where you watch iRacing.
+A transparent, always-on-top, click-through window. Each widget can be moved, scaled and enabled or disabled independently. Meant for the monitor where you watch iRacing. With the overlay locked, widgets are **only shown while you are in the car** (not in the garage, replay or menus) so they never get in the way when you are not driving; turn it off in *Screen and position → Hide widgets out of car*.
 
 ### Pitboard (second screen)
 
@@ -106,10 +107,10 @@ A window of its own with the TV-style broadcast, ideal for watching replays or c
 | **Fuel** | Tank, fuel per lap (last and 2/5/10-lap averages), laps and time remaining, refuel needed, earliest pit (EARLY PIT), number of stops and target stints. With settings for minimum lap, minimum fuel and safety laps. A click toggles compact and full view. |
 | **Standings** | Live standings by class with car number, tyre, iRating, best lap, gap, stint, last stop, and PIT, penalty and flag tags. Names as "N. Surname". Fixed width so it never jumps around. |
 | **Battle / relative** | Your class position and the cars ahead and behind, in class and on track, with gaps and deltas, colour-coded by class. |
-| **Yellow flag** | Track status and distance/time to the incident. |
-| **Pit clear air** | Recommended pit lap based on the traffic expected at pit exit. |
+| **Flags** | Yellow (distance and time to the incident), debris and blue flag (which car is lapping you and in how many seconds). |
+| **[Pit clear air](#pit-clear-air)** | Tells you whether to pit now or wait, based on the traffic expected at pit exit. |
 | **Pit helper** | Pit speed limiter and your pit box call. |
-| **Steering-wheel dashboard** | Gear, speed, delta, fuel, tyres, traffic and settings (BIAS, TC1, TC2, ABS, MAP). |
+| **Steering-wheel dashboard** | Gear, speed, delta, fuel, tyres, traffic with the driver's initial and surname (`#99 K. Palacios`) and settings (BIAS, TC1, TC2, ABS, MAP). |
 | **Fast traffic** | Warning when a faster class is catching you in multiclass races. |
 | **Weather and session** | Temperatures, track wetness, wind and rain forecast, plus your position, lap and times. |
 | **Tyres and car** | Tyre temperature and wear and car settings (BIAS, TC, ABS). |
@@ -121,6 +122,31 @@ A window of its own with the TV-style broadcast, ideal for watching replays or c
   <img src="docs/screenshots/real-pit-helper.png" alt="Pit helper" height="110">
   <img src="docs/screenshots/real-pit-clear-air.png" alt="Pit clear air" height="140">
 </p>
+
+<p align="center">
+  <img src="docs/screenshots/flags.png" alt="Flags: yellow, debris and blue" width="45%">
+</p>
+
+---
+
+## Pit Clear Air
+
+This is the widget that sets us apart: it answers the key question of a pit stop, **which lap should I pit on to come out in clean air?** It combines fuel, the pit window and expected traffic into a single call.
+
+<p align="center">
+  <img src="docs/screenshots/pit-clear-air-wait.png" alt="Pit clear air: wait" width="30%">
+  <img src="docs/screenshots/pit-clear-air-go.png" alt="Pit clear air: box, clean air" width="30%">
+  <img src="docs/screenshots/pit-clear-air-busy.png" alt="Pit clear air: traffic" width="30%">
+</p>
+
+**How it works**
+
+1. It projects where you would rejoin: your track position minus the time you lose in the stop (measured from your own stops, or estimated until there is data).
+2. It advances every other car at its own pace through the whole stop.
+3. It counts the cars that would end up within ±3 s of your exit (the clean-air zone). In multiclass it adds, at half weight, the faster cars that will catch you and the slower ones you will have to pass.
+4. It repeats this for each lap of your pit window and recommends the best one.
+
+**What you see:** `WAIT n LAPS` when waiting is better, `BOX NEXT LAP` when the current lap is the best option, per-lap bars (green clean air, amber one car, red two or more), the car closest to your exit with its gap, the pit loss and the litres to add. It also appears as a traffic ribbon in the Pitboard dashboard and as an OBS widget.
 
 ---
 
@@ -162,6 +188,10 @@ The **Análisis** tab of the pitboard opens the `.ibt` files iRacing saves in yo
 - Detects laps by start/finish line crossing, discards non-comparable ones (pit laps, off-tracks) and computes your **ideal lap**, average and deviation.
 - **Session evolution** chart and a lap table with the difference to your best.
 - Compare any lap against your best: speed, brake and throttle over distance and **time lost accumulated per corner**.
+- **Track map** coloured by speed with every corner marked (highlight it from the table).
+- **Fast lap only:** limit the analysis to your best lap.
+- **Compare with another driver:** load another driver's `.ibt` from the same track and compare corner by corner.
+- **Optimal lap:** adds up your best zones and tells you, corner by corner, where to gain time (brake later, brake pressure, minimum speed, earlier throttle) compared with your fastest lap in each zone.
 
 <p align="center">
   <img src="docs/screenshots/pitboard-analysis.png" alt="Pitboard · Lap analysis" width="80%">
@@ -173,7 +203,14 @@ The analysis runs in a separate process so it does not affect the overlay, and i
 
 ## Spotter
 
-The **Spotter** menu enables voice alerts using natural pre-recorded voices in Spanish and, if one is missing, the system voice as a fallback. It warns about cars left or right and clear track, a faster class catching you, yellow flags or incidents, critical fuel, pit window, pit entry, last lap, chequered flag and rain; each alert can be turned on or off.
+A built-in voice assistant using natural pre-recorded Spanish voices (the system voice as a fallback). Each alert can be turned on or off separately, the phrases are editable in `spotter-frases.json` (menu **Spotter → Edit phrases**) and it is muted in the pits and in the replay.
+
+| Category | Alerts |
+| --- | --- |
+| **Cars around** | Left, right, three wide, two on one side and clear. |
+| **Flags** | Blue flag (with the number of the car lapping you), yellow with distance, debris, stopped car and chequered flag. |
+| **Strategy** | Critical fuel, pit window open, pit entry and last lap. |
+| **Weather** | Rain risk, rain starts and stops. |
 
 ---
 
@@ -230,7 +267,7 @@ Key files:
 
 ## Roadmap
 
-The roadmap and per-version notes are in [`docs/ROADMAP.md`](docs/ROADMAP.md) (Spanish). Before the stable `v0.1.0` there remain, among other things, the post-start grid, analyzer extras (reference lap from another session, report export) and validating everything in real races.
+The roadmap and per-version notes are in [`docs/ROADMAP.md`](docs/ROADMAP.md) (Spanish). Before the stable `v0.1.0` we still need to validate the latest beta in a real race and finish the README and publication. After that: presentation videos, a Discord community and more discreet session reports (no folders opening by themselves, with deletion from the menu).
 
 ---
 

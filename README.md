@@ -20,6 +20,7 @@ Hecho por [Racing Day](https://www.youtube.com/@RacingDaySimracing) (simracing, 
 - [Primeros pasos](#primeros-pasos)
 - [Los tres layouts](#los-tres-layouts)
 - [Widgets](#widgets)
+- [Pit Clear Air](#pit-clear-air)
 - [OBS y retransmisión](#obs-y-retransmisión)
 - [Análisis de vueltas (.ibt)](#análisis-de-vueltas-ibt)
 - [Spotter](#spotter)
@@ -61,7 +62,7 @@ Se cambian desde la ventana principal. Cada layout recuerda su monitor, posició
 
 ### Layout libre (overlay sobre el juego)
 
-Ventana transparente, siempre encima y sin capturar el ratón. Cada widget se mueve, se escala y se activa o desactiva por separado. Pensado para el monitor donde ves iRacing.
+Ventana transparente, siempre encima y sin capturar el ratón. Cada widget se mueve, se escala y se activa o desactiva por separado. Pensado para el monitor donde ves iRacing. Con el overlay bloqueado, los widgets **solo se ven con el coche en pista** (no en garaje, replay ni menús), para que no tapen nada mientras no corres; se desactiva en *Pantalla y posición → Ocultar widgets fuera del coche*.
 
 ### Pitboard (segunda pantalla)
 
@@ -106,10 +107,10 @@ Una ventana propia con la retransmisión estilo TV, ideal para ver replays o par
 | **Combustible** | Depósito, consumo por vuelta (última y medias de 2/5/10), vueltas y tiempo restantes, repostaje necesario, parada más temprana (EARLY PIT), número de paradas y stints objetivo. Con ajustes de vuelta mínima, consumo mínimo y vueltas de margen. Un clic alterna entre vista compacta y completa. |
 | **Standings** | Clasificación en vivo por clases con número, neumático, iRating, mejor vuelta, gap, stint, última parada, y avisos de PIT, penalización y bandera. Nombres en formato «N. Apellido». Ancho fijo para que no baile. |
 | **Battle / relative** | Tu posición en clase y los coches delante y detrás en clase y en pista, con huecos y deltas, con color por clase. |
-| **Bandera amarilla** | Estado de pista y distancia/tiempo al incidente. |
-| **Pit clear air** | Vuelta de parada recomendada según el tráfico previsto a la salida de boxes. |
+| **Banderas** | Amarilla (distancia y tiempo al incidente), debris y bandera azul (qué coche te dobla y en cuántos segundos). |
+| **[Pit clear air](#pit-clear-air)** | Te dice si parar ahora o esperar según el tráfico previsto a la salida de boxes. |
 | **Pit helper** | Limitador de velocidad en boxes y aviso de tu box. |
-| **Dashboard de volante** | Marcha, velocidad, delta, combustible, neumáticos, tráfico y ajustes (BIAS, TC1, TC2, ABS, MAP). |
+| **Dashboard de volante** | Marcha, velocidad, delta, combustible, neumáticos, tráfico con inicial y apellido del piloto (`#99 K. Palacios`) y ajustes (BIAS, TC1, TC2, ABS, MAP). |
 | **Tráfico rápido** | Aviso de la clase más rápida que te alcanza por detrás en carreras multiclase. |
 | **Meteo y sesión** | Temperaturas, humedad de pista, viento y pronóstico de lluvia, con tu posición, vueltas y tiempos. |
 | **Neumáticos y coche** | Temperatura y desgaste de los neumáticos y ajustes del coche (BIAS, TC, ABS). |
@@ -121,6 +122,31 @@ Una ventana propia con la retransmisión estilo TV, ideal para ver replays o par
   <img src="docs/screenshots/real-pit-helper.png" alt="Pit helper" height="110">
   <img src="docs/screenshots/real-pit-clear-air.png" alt="Pit clear air" height="140">
 </p>
+
+<p align="center">
+  <img src="docs/screenshots/flags.png" alt="Banderas: amarilla, debris y azul" width="45%">
+</p>
+
+---
+
+## Pit Clear Air
+
+Es el widget que más nos diferencia: responde a la pregunta clave de una parada, **¿en qué vuelta entro para salir sin tráfico?** Combina el combustible, la ventana de parada y el tráfico previsto en un solo aviso.
+
+<p align="center">
+  <img src="docs/screenshots/pit-clear-air-wait.png" alt="Pit clear air: esperar" width="30%">
+  <img src="docs/screenshots/pit-clear-air-go.png" alt="Pit clear air: boxes con aire limpio" width="30%">
+  <img src="docs/screenshots/pit-clear-air-busy.png" alt="Pit clear air: tráfico" width="30%">
+</p>
+
+**Cómo lo calcula**
+
+1. Proyecta dónde saldrías: tu posición en pista menos el tiempo que pierdes en la parada (medido en tus propias paradas, o estimado hasta que haya datos).
+2. Hace avanzar al resto de coches a su ritmo durante toda la parada.
+3. Cuenta los que quedarían a ±3 s de tu salida (la zona de aire limpio). En multiclase suma, con la mitad de peso, los más rápidos que te alcanzarán y los más lentos que tendrás que adelantar.
+4. Repite el cálculo para cada vuelta de tu ventana de parada y recomienda la mejor.
+
+**Qué ves:** `WAIT n LAPS` si conviene esperar, `BOX NEXT LAP` si la mejor opción es la actual, barras por vuelta (verde aire limpio, ámbar un coche, rojo dos o más), el coche más cercano a tu salida con su hueco, la pérdida de parada y los litros a repostar. También aparece como cinta de tráfico en el dashboard del Pitboard y como widget de OBS.
 
 ---
 
@@ -162,6 +188,10 @@ La pestaña **Análisis** del pitboard abre los archivos `.ibt` que iRacing guar
 - Detecta las vueltas por cruce de línea, descarta las no comparables (boxes, salidas de pista) y calcula tu **vuelta ideal**, media y desviación.
 - Gráfica de **evolución de la sesión** y tabla de vueltas con diferencia contra tu mejor.
 - Compara cualquier vuelta con tu mejor: velocidad, freno y acelerador sobre la distancia y **tiempo perdido acumulado por curva**.
+- **Mapa del circuito** coloreado por velocidad, con cada curva marcada (resáltala desde la tabla).
+- **Solo vuelta rápida:** limita el análisis a tu mejor vuelta.
+- **Comparar con otro piloto:** carga el `.ibt` de otro piloto del mismo circuito y compáralo curva a curva.
+- **Vuelta óptima:** suma tus mejores zonas y te dice, curva a curva, dónde ganar tiempo (frenar más tarde, presión de freno, velocidad mínima, aceleración antes) comparando con tu vuelta más rápida en cada zona.
 
 <p align="center">
   <img src="docs/screenshots/pitboard-analysis.png" alt="Pitboard · Análisis de vueltas" width="80%">
@@ -173,7 +203,14 @@ El análisis corre en un proceso aparte para no afectar al overlay y tiene lími
 
 ## Spotter
 
-El menú **Spotter** activa avisos de voz con voces naturales pregrabadas en español y, si faltara alguna, la voz del sistema como respaldo. Avisa de coche a izquierda o derecha y pista libre, clase rápida que te alcanza, amarilla o incidente, combustible crítico, ventana de parada, entrada a boxes, última vuelta, bandera a cuadros y lluvia; cada aviso se puede activar o desactivar.
+Un asistente de voz integrado, con voces naturales pregrabadas en español (y la voz del sistema como respaldo). Cada aviso se activa o desactiva por separado, las frases se editan en `spotter-frases.json` (menú **Spotter → Editar frases**) y se silencia en boxes y en el replay.
+
+| Categoría | Avisos |
+| --- | --- |
+| **Coches alrededor** | Izquierda, derecha, tres en línea, dos a un lado y libre. |
+| **Banderas** | Bandera azul (con el número del coche que te dobla), amarilla con distancia, debris, coche parado y bandera a cuadros. |
+| **Estrategia** | Combustible crítico, ventana de parada abierta, entrada a boxes y última vuelta. |
+| **Meteo** | Riesgo de lluvia, empieza y deja de llover. |
 
 ---
 
@@ -231,7 +268,7 @@ Archivos clave:
 
 ## Hoja de ruta
 
-La hoja de ruta y las notas de cada versión están en [`docs/ROADMAP.md`](docs/ROADMAP.md). Antes de la `v0.1.0` estable quedan, entre otras cosas, la parrilla tras la salida, extras del analizador (vuelta de referencia de otra sesión, exportar el informe) y validar todo en carrera real.
+La hoja de ruta y las notas de cada versión están en [`docs/ROADMAP.md`](docs/ROADMAP.md). Antes de la `v0.1.0` estable queda validar la última beta en carrera real y cerrar el README y la publicación. Después: vídeos de presentación, comunidad en Discord e informes de sesión más discretos (sin abrir carpetas, con borrado desde el menú).
 
 ---
 
