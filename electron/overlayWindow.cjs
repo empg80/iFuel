@@ -27,6 +27,22 @@ function pickDisplay(screen, displayId, savedBounds = null) {
   return screen.getPrimaryDisplay();
 }
 
+/** Rectángulo que contiene todos los monitores (triple pantalla: el overlay se extiende por todos). */
+function unionBounds(displays) {
+  const xs0 = displays.map((d) => d.bounds.x), ys0 = displays.map((d) => d.bounds.y);
+  const xs1 = displays.map((d) => d.bounds.x + d.bounds.width), ys1 = displays.map((d) => d.bounds.y + d.bounds.height);
+  const x = Math.min(...xs0), y = Math.min(...ys0);
+  return { x, y, width: Math.max(...xs1) - x, height: Math.max(...ys1) - y };
+}
+
+/** Bounds de la ventana del overlay: todos los monitores si el usuario lo pidió (y hay más de uno), si no el elegido. */
+function overlayBounds(screen, state) {
+  const displays = screen.getAllDisplays();
+  if (state.overlayAllDisplays && displays.length > 1) return unionBounds(displays);
+  const d = pickDisplay(screen, state.overlayDisplayId, state.overlayDisplayBounds);
+  return { x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height };
+}
+
 /**
  * Posición/tamaño guardados de la ventana normal (pitboard en el monitor secundario).
  * Devuelve los bounds si siguen cayendo en algún monitor conectado; si no (monitor desconectado), null.
@@ -142,6 +158,8 @@ function keepOnTop(win) {
 module.exports = {
   shouldUseOverlay,
   pickDisplay,
+  unionBounds,
+  overlayBounds,
   pickWindowBounds,
   defaultWindowBounds,
   buildMainWindowOptions,

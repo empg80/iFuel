@@ -64,6 +64,8 @@ Se cambian desde la ventana principal. Cada layout recuerda su monitor, posició
 
 Ventana transparente, siempre encima y sin capturar el ratón. Cada widget se mueve, se escala y se activa o desactiva por separado. Pensado para el monitor donde ves iRacing. Con el overlay bloqueado, los widgets **solo se ven con el coche en pista** (no en garaje, replay ni menús), para que no tapen nada mientras no corres; se desactiva en *Pantalla y posición → Ocultar widgets fuera del coche*.
 
+**Triple pantalla:** en *Pantalla del overlay → Usar todas las pantallas a la vez* el overlay se extiende por todos los monitores y puedes arrastrar los widgets a las pantallas laterales. Además, el botón flotante **iF** abre un panel para mostrar u ocultar cada widget y bloquear o desbloquear el overlay sin ir a la bandeja del sistema (se puede arrastrar y desactivar).
+
 ### Pitboard (segunda pantalla)
 
 Una pantalla de 1280×800 pensada para un monitor pequeño o una tablet junto al volante, con cuatro pestañas:

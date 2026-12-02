@@ -1,0 +1,16 @@
+.qw { position: fixed; z-index: 99999; font-family: "Barlow Semi Condensed", "Barlow", sans-serif; }
+.qw__btn {
+  width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(90,150,230,.7);
+  background: rgba(10,16,30,.78); color: #8fd0ff; font: 800 15px "Barlow Condensed", sans-serif;
+  cursor: pointer; opacity: .4; transition: opacity .15s; touch-action: none;
+}
+.qw:hover .qw__btn, .qw--open .qw__btn { opacity: 1; }
+.qw__panel {
+  position: absolute; top: 46px; left: 0; width: 240px; padding: 10px 12px;
+  background: rgba(10,16,30,.94); border: 1px solid rgba(90,150,230,.6); border-radius: 10px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.5); color: #e8eefc;
+}
+.qw__title { font: 700 13px "Barlow Condensed", sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #7fb4ff; margin-bottom: 6px; }
+.qw__row { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 15px; cursor: pointer; }
+.qw__row input { accent-color: #28beff; width: 16px; height: 16px; }
+.qw__lock { margin-top: 8px; width: 100%; padding: 7px; border-radius: 8px; border: 1px solid rgba(255,60,170,.7); background: rgba(255,60,170,.12); color: #ffd0ec; font-size: 14px; cursor: pointer; }

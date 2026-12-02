@@ -10,6 +10,7 @@ import { FastTrafficBanner } from "./components/FastTrafficBanner";
 import { YellowFlagWidgetContainer } from "./components/YellowFlagWidgetContainer";
 import { PitClearAirWidgetContainer } from "./components/PitClearAirWidgetContainer";
 import { FreeInfoWidgets } from "./components/FreeInfoWidgets";
+import { QuickWidgetPanel } from "./components/QuickWidgetPanel";
 import { RaceStandingsWidgetContainer } from "./components/RaceStandingsWidgetContainer";
 
 type ServerStatus = "connected" | "connecting" | "disconnected";
@@ -53,10 +54,11 @@ export const FreeLayout: React.FC<FreeLayoutProps> = ({
     label = "SERVER OFF";
   }
 
-  if (hidden) return <div className="app-root app-root--free" />;
+  if (hidden) return <div className="app-root app-root--free"><QuickWidgetPanel /></div>;
 
   return (
     <div className="app-root app-root--free">
+      <QuickWidgetPanel />
       {editingOverlay && (
         <>
           <div className="edit-mode-frame" />

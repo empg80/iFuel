@@ -138,3 +138,20 @@ test("defaultWindowBounds: monitor distinto del overlay, centrado y limitado a 1
   const big = [{ id: 1, workArea: { x: 0, y: 0, width: 5120, height: 1440 } }, { id: 2, workArea: { x: 0, y: -1080, width: 1920, height: 1080 } }];
   assert.deepEqual(ow.defaultWindowBounds(big, 1), { x: 320, y: -940, width: 1280, height: 800 });
 });
+
+import ow from "../electron/overlayWindow.cjs";
+const mk = (arr) => ({ getAllDisplays: () => arr, getPrimaryDisplay: () => arr[0] });
+const D = (id, x, y, w, h) => ({ id, bounds: { x, y, width: w, height: h } });
+test("triple pantalla: el overlay abarca todos los monitores", () => {
+  const scr = mk([D(1, 0, 0, 1920, 1080), D(2, -1920, 0, 1920, 1080), D(3, 1920, 0, 1920, 1080)]);
+  assert.deepEqual(ow.overlayBounds(scr, { overlayAllDisplays: true }), { x: -1920, y: 0, width: 5760, height: 1080 });
+  assert.deepEqual(ow.overlayBounds(scr, { overlayAllDisplays: false, overlayDisplayId: 3 }), { x: 1920, y: 0, width: 1920, height: 1080 });
+});
+test("con un solo monitor, 'todas las pantallas' no cambia nada", () => {
+  const scr = mk([D(1, 0, 0, 2560, 1440)]);
+  assert.deepEqual(ow.overlayBounds(scr, { overlayAllDisplays: true }), { x: 0, y: 0, width: 2560, height: 1440 });
+});
+test("monitores de distinta altura: el rectángulo los contiene", () => {
+  const scr = mk([D(1, 0, 0, 1920, 1080), D(2, 1920, -200, 1280, 1280)]);
+  assert.deepEqual(ow.unionBounds(scr.getAllDisplays()), { x: 0, y: -200, width: 3200, height: 1280 });
+});

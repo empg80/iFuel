@@ -434,3 +434,5 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
   - Nuevo: "Borrar informes…" con confirmación y recuento de archivos/MB; opción de conservar solo los N últimos y/o borrar los de más de X días.
   - Valorar un ajuste "Generar informes de sesión" (activado por defecto) y dejar claro en el README qué contiene el informe y que nunca se envía solo.
 - Mantener el comportamiento actual en las betas (Kike necesita el zip a mano para enviarlo).
+
+- beta.73 (petición de un compañero, 2 dic): overlay a todas las pantallas (triple) y botón flotante para mostrar/ocultar widgets. Pendiente validar en triple pantalla real y con escalas de Windows distintas por monitor.

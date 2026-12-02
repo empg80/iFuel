@@ -1,5 +1,9 @@
 iFUEL BETA - GUIA DE LA PRUEBA
 ==============================
+NOVEDAD BETA.73
+- Triple pantalla: Pantalla y posición > Pantalla del overlay > "Usar todas las pantallas a la vez". El overlay se extiende por todos los monitores y los widgets se pueden arrastrar a las pantallas laterales (si cambias de modo, las posiciones guardadas pueden moverse: usa "Restablecer posiciones"). Con monitores de distinta escala de Windows puede haber desajustes: dínoslo.
+- Botón flotante "iF" en el overlay: abre un panel para mostrar/ocultar cada widget y bloquear/desbloquear sin ir a la bandeja. Se puede arrastrar a otro sitio y desactivar en Pantalla y posición > "Botón flotante para mostrar/ocultar widgets". Está semitransparente hasta que pasas el ratón.
+QUÉ MIRAR: con 2-3 monitores, que el overlay cubra todos y los widgets se muevan entre pantallas; que el botón "iF" responda con el overlay bloqueado y no moleste al juego.
 NOVEDAD BETA.72
 - Salida de carrera: el standings ya no se queda con 13-18 coches los primeros segundos (iRacing daba posición solo a parte del pelotón); se completan con el resto por orden de parrilla.
 - Layout libre: los widgets solo se ven con el coche en pista (no en garaje, replay ni menús). Opción Pantalla y posición > "Ocultar widgets fuera del coche". En modo edición siempre se ven.

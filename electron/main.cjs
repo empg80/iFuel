@@ -247,6 +247,8 @@ const DEFAULT_OVERLAY_STATE = {
   spotterMuted: [], // avisos de voz silenciados uno a uno
   spotterTestNonce: 0,
   overlayDisplayId: null, // monitor donde se dibuja el overlay (null = principal)
+  overlayAllDisplays: false, // true = el overlay ocupa todos los monitores (triple pantalla)
+  quickPanelVisible: true, // botón flotante para mostrar/ocultar widgets sin ir a la bandeja
   overlayDisplayBounds: null, // {x,y,width,height} de ese monitor: Windows puede cambiar el id entre sesiones, se reconoce por posición
 };
 
@@ -265,6 +267,8 @@ function validateOverlayState(candidate) {
     "dashVisible",
     "showAllWidgets",
     "hideOutOfCar",
+    "overlayAllDisplays",
+    "quickPanelVisible",
     "widgetsLocked",
     "fuelSettingsVisible",
     "replayVisible",
@@ -596,6 +600,8 @@ const allowedKeys = new Set([
   "dashVisible",
   "showAllWidgets",
   "hideOutOfCar",
+  "overlayAllDisplays",
+  "quickPanelVisible",
   "widgetsLocked",
   "fuelSettingsVisible",
   "fuelScale",
@@ -656,10 +662,9 @@ function syncWindowMode() {
     return true;
   }
   if (windowIsOverlay) {
-    const display = overlayWindow.pickDisplay(screen, overlayState.overlayDisplayId, overlayState.overlayDisplayBounds);
     overlayWindow.applyOverlayBehavior(mainWindow, {
       locked: overlayState.widgetsLocked,
-      bounds: display.bounds,
+      bounds: overlayWindow.overlayBounds(screen, overlayState),
     });
   } else {
     applyWindowGeometryForLayout();
@@ -844,7 +849,15 @@ function buildLegacyMenuTemplate() {
               saveOverlayState();
               sendOverlayState();
             },
-          })),
+          })).concat(screen.getAllDisplays().length > 1 ? [
+            { type: "separator" },
+            {
+              label: "Usar todas las pantallas a la vez (triple pantalla)",
+              type: "checkbox",
+              checked: !!overlayState.overlayAllDisplays,
+              click: (item) => { overlayState.overlayAllDisplays = item.checked; saveOverlayState(); sendOverlayState(); },
+            },
+          ] : []),
         },
         {
           label: "Restablecer posiciones de los widgets",
@@ -1199,6 +1212,11 @@ function buildMenuTemplate() {
         pick("Pantalla del overlay"),
         pick("Bloquear widgets (clics atraviesan)  Ctrl+Shift+L"),
         {
+          label: "Botón flotante para mostrar/ocultar widgets",
+          type: "checkbox", checked: overlayState.quickPanelVisible !== false,
+          click: (item) => { overlayState.quickPanelVisible = item.checked; save(); },
+        },
+        {
           label: "Ocultar widgets fuera del coche (garaje, replay, menús)",
           type: "checkbox", checked: overlayState.hideOutOfCar !== false,
           click: (item) => { overlayState.hideOutOfCar = item.checked; save(); },
@@ -1324,8 +1342,7 @@ function toggleVisible() {
       mainWindow.setIgnoreMouseEvents(true);
     } else {
       mainWindow.setOpacity(1);
-      const display = overlayWindow.pickDisplay(screen, overlayState.overlayDisplayId, overlayState.overlayDisplayBounds);
-      overlayWindow.applyOverlayBehavior(mainWindow, { locked: overlayState.widgetsLocked, bounds: display.bounds });
+      overlayWindow.applyOverlayBehavior(mainWindow, { locked: overlayState.widgetsLocked, bounds: overlayWindow.overlayBounds(screen, overlayState) });
       if (!mainWindow.isVisible()) mainWindow.showInactive();
       mainWindow.webContents.invalidate();
     }
@@ -1610,7 +1627,7 @@ function createWindow() {
   const overlay = overlayWindow.shouldUseOverlay(overlayState, { forceWindowed });
   const geometry = overlay ? null : resolveWindowGeometry();
   const windowBounds = geometry ? geometry.bounds : null;
-  const display = overlayWindow.pickDisplay(screen, overlayState.overlayDisplayId, overlayState.overlayDisplayBounds);
+  const display = { bounds: overlayWindow.overlayBounds(screen, overlayState) };
 
   const win = new BrowserWindow(
     overlayWindow.buildMainWindowOptions({

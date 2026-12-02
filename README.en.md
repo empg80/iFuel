@@ -64,6 +64,8 @@ Switch from the main window. Each layout remembers its monitor, position and siz
 
 A transparent, always-on-top, click-through window. Each widget can be moved, scaled and enabled or disabled independently. Meant for the monitor where you watch iRacing. With the overlay locked, widgets are **only shown while you are in the car** (not in the garage, replay or menus) so they never get in the way when you are not driving; turn it off in *Screen and position → Hide widgets out of car*.
 
+**Triple screen:** under *Overlay screen → Use all screens at once* the overlay spans every monitor and you can drag widgets onto the side screens. The floating **iF** button also opens a panel to show or hide each widget and lock or unlock the overlay without going to the system tray (it can be dragged and turned off).
+
 ### Pitboard (second screen)
 
 A 1280×800 screen meant for a small monitor or tablet next to your wheel, with four tabs:
