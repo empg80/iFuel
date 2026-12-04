@@ -436,3 +436,9 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 - Mantener el comportamiento actual en las betas (Kike necesita el zip a mano para enviarlo).
 
 - beta.73 (petición de un compañero, 2 dic): overlay a todas las pantallas (triple) y botón flotante para mostrar/ocultar widgets. Pendiente validar en triple pantalla real y con escalas de Windows distintas por monitor.
+
+## Cambio de nombre (decidir antes de la v0.1.0 estable; anotado 4 dic)
+- Por ahora se mantiene iFuel. Si se cambia, hacerlo antes de la release final (después cuesta mucho más).
+- Tocar: productName/appId/nombre del zip y exe, textos de la app, README ES/EN, repo (GitHub redirige el antiguo; cambiar REPO en electron/updateCheck.cjs), vídeos y capturas.
+- Imprescindible: migrar la carpeta de datos de usuario (userData) del nombre antiguo al nuevo en el primer arranque, para no perder ajustes, posiciones, frases del spotter ni informes.
+- Evitar prefijos i / Race / Pit (muy usados en el nicho). Candidatos barajados: CleanAir, Undercut, Outlap, Racing Day Pit. Comprobar disponibilidad (GitHub, Google, foros de iRacing) antes de decidir.
