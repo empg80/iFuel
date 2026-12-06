@@ -107,7 +107,7 @@ A window of its own with the TV-style broadcast, ideal for watching replays or c
 | Widget | What it shows |
 | --- | --- |
 | **Fuel** | Tank, fuel per lap (last and 2/5/10-lap averages), laps and time remaining, refuel needed, earliest pit (EARLY PIT), number of stops and target stints. With settings for minimum lap, minimum fuel and safety laps. A click toggles compact and full view. |
-| **Standings** | Live standings by class with car number, tyre, iRating, best lap, gap, stint, last stop, and PIT, penalty and flag tags. Names as "N. Surname". Fixed width so it never jumps around. |
+| **Standings** | Live standings by class with car number, tyre, iRating, best lap, gap, stint, last stop, and PIT, penalty and flag tags. In a race it shows each class's **SOF** and, next to every driver's iRating, the **estimated change** (+N green, −N red) if the race ended now; it is an estimate, as iRacing does not publish its formula. Names as "N. Surname". Fixed width so it never jumps around. |
 | **Battle / relative** | Your class position and the cars ahead and behind, in class and on track, with gaps and deltas, colour-coded by class. |
 | **Flags** | Yellow (distance and time to the incident), debris and blue flag (which car is lapping you and in how many seconds). |
 | **[Pit clear air](#pit-clear-air)** | Tells you whether to pit now or wait, based on the traffic expected at pit exit. |

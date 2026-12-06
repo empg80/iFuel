@@ -107,7 +107,7 @@ Una ventana propia con la retransmisión estilo TV, ideal para ver replays o par
 | Widget | Qué muestra |
 | --- | --- |
 | **Combustible** | Depósito, consumo por vuelta (última y medias de 2/5/10), vueltas y tiempo restantes, repostaje necesario, parada más temprana (EARLY PIT), número de paradas y stints objetivo. Con ajustes de vuelta mínima, consumo mínimo y vueltas de margen. Un clic alterna entre vista compacta y completa. |
-| **Standings** | Clasificación en vivo por clases con número, neumático, iRating, mejor vuelta, gap, stint, última parada, y avisos de PIT, penalización y bandera. Nombres en formato «N. Apellido». Ancho fijo para que no baile. |
+| **Standings** | Clasificación en vivo por clases con número, neumático, iRating, mejor vuelta, gap, stint, última parada, y avisos de PIT, penalización y bandera. En carrera muestra el **SOF** de cada clase y, junto al iRating de cada piloto, la **variación estimada** (+N en verde, −N en rojo) si la carrera acabara ahora; es una estimación, iRacing no publica su fórmula. Nombres en formato «N. Apellido». Ancho fijo para que no baile. |
 | **Battle / relative** | Tu posición en clase y los coches delante y detrás en clase y en pista, con huecos y deltas, con color por clase. |
 | **Banderas** | Amarilla (distancia y tiempo al incidente), debris y bandera azul (qué coche te dobla y en cuántos segundos). |
 | **[Pit clear air](#pit-clear-air)** | Te dice si parar ahora o esperar según el tráfico previsto a la salida de boxes. |
