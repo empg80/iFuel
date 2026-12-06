@@ -134,7 +134,6 @@ type RawMessage = {
   sessionLapsTotal?: number | null;
   sessionElapsed?: number | null;
   sessionName?: string | null;
-  sessionKey?: string | null;
   sessionType?: string | null;
 
   // datos de pista/meteo
