@@ -32,5 +32,9 @@ export type RaceStandingsWidgetProps = {
   classNames?: Record<number, string>;
   /** Máximo de filas que caben (pitboard): recorta coches para que la tabla no se corte */
   maxRows?: number | null;
+  /** SOF de la clase (cabecera / banda de clase): solo en sesiones de carrera */
+  showSof?: boolean;
+  /** Variación estimada de iRating junto al iRating de cada piloto: solo con la carrera en marcha */
+  showIRatingDelta?: boolean;
   clock?: { time: string; cap: string; extra?: string; low: boolean } | null;
 };

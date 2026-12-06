@@ -87,7 +87,7 @@ const onAhead = { carNum: "62", driverName: "Pablo Ruiz", gapSeconds: 4.2, lapsD
 const onBehind = { carNum: "91", driverName: "Liam O Connor", gapSeconds: -6.9, lapsDiff: 0, classId: 4011, classPosition: 6 };
 
 const Standings = () => (
-  <RaceStandingsWidget clock={{ time: "8:00", cap: "TIME LEFT", extra: "2 LAPS LEFT", low: false }} rows={rows} myCarNumber="14" classColorIndexById={classColors} classNames={classNames} />
+  <RaceStandingsWidget showSof showIRatingDelta clock={{ time: "8:00", cap: "TIME LEFT", extra: "2 LAPS LEFT", low: false }} rows={rows} myCarNumber="14" classColorIndexById={classColors} classNames={classNames} />
 );
 const Yellow = ({ on }: { on: boolean }) => (
   <YellowFlagWidget

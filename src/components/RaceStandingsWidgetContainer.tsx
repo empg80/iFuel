@@ -178,6 +178,8 @@ export const RaceStandingsWidgetContainer: React.FC<Props> = ({
           classNames={state?.classNames}
           clock={isPitboard ? null : clock}
           maxRows={isPitboard ? maxRows : null}
+          showSof={/race/i.test(state?.sessionType ?? "")}
+          showIRatingDelta={!!state?.raceRunning}
         />
 
         <div

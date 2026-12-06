@@ -6,6 +6,7 @@ import type { RaceStandingsWidgetProps, StandingsRow } from "../types/standings"
 import { formatLapTimeSeconds } from "../utils/relativeFormat";
 import { fitStandings } from "../utils/standingsFilter";
 import { tireChip } from "../utils/tireChip";
+import { projectIRatingDeltas, sofByClass } from "../utils/irating";
 
 /** Distancia al coche de delante de la misma clase: "+1.234", "+1L" si va doblado, "—" para el primero. */
 function formatInterval(row: StandingsRow, ahead: StandingsRow | undefined): string {
@@ -81,10 +82,15 @@ export function RaceStandingsWidget({
   classNames,
   clock,
   maxRows,
+  showSof = false,
+  showIRatingDelta = false,
 }: RaceStandingsWidgetProps) {
   // Top 10 de cada clase + 3 por delante y 3 por detrás de ti si no estás entre ellos
   const groups = fitStandings(rows, myCarNumber, maxRows);
   const multi = groups.length > 1;
+  const sofs = showSof ? sofByClass(rows) : null;
+  const deltas = showIRatingDelta ? projectIRatingDeltas(rows) : null;
+  const singleSof = !multi && sofs ? sofs.get(groups[0]?.classId ?? -1) ?? null : null;
   const tableRef = React.useRef<HTMLDivElement>(null);
   useRowMotion(tableRef, rows);
   const classLists = new Map<number, StandingsRow[]>();
@@ -111,7 +117,7 @@ export function RaceStandingsWidget({
           <span>POS</span>
           {multi && <span>CLS</span>}
           <span>#</span>
-          <span>DRIVER</span>
+          <span>DRIVER{singleSof != null && <b className="race-standings__sof" title="Strength of field: fuerza media de la parrilla"> · SOF {singleSof}</b>}</span>
           <span>TYRE</span>
           <span>iR</span>
           <span>BEST LAP</span>
@@ -130,7 +136,9 @@ export function RaceStandingsWidget({
                   <span className="race-standings__class-name">
                     {(classNames?.[g.classId] ?? `CLASS ${classColorIndex + 1}`).toUpperCase()}
                   </span>
-                  <span className="race-standings__class-count">{g.total} {g.total === 1 ? "car" : "cars"}</span>
+                  <span className="race-standings__class-count">
+                    {sofs?.get(g.classId) != null ? `SOF ${sofs.get(g.classId)} · ` : ""}{g.total} {g.total === 1 ? "car" : "cars"}
+                  </span>
                 </div>
               )}
               {g.items.map((item, i) => {
@@ -181,7 +189,19 @@ export function RaceStandingsWidget({
                       })()}
                     </span>
                     <span className="race-standings__cell race-standings__cell--ir">
-                      {row.iRating != null ? (row.iRating >= 1000 ? `${(row.iRating / 1000).toFixed(1)}k` : row.iRating) : "–"}
+                      <span>{row.iRating != null ? (row.iRating >= 1000 ? `${(row.iRating / 1000).toFixed(1)}k` : row.iRating) : "–"}</span>
+                      {(() => {
+                        const d = deltas?.get(row.carNumber);
+                        if (d == null) return null;
+                        return (
+                          <span
+                            className={clsx("race-standings__delta", d > 0 && "race-standings__delta--up", d < 0 && "race-standings__delta--down")}
+                            title="Variación de iRating estimada si la carrera acabara ahora"
+                          >
+                            {d > 0 ? `+${d}` : d}
+                          </span>
+                        );
+                      })()}
                     </span>
                     <span className="race-standings__cell race-standings__cell--best">
                       {formatLapTimeSeconds(row.bestLapTime)}

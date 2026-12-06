@@ -469,3 +469,9 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 - Informes de sesión en la estable: graban por defecto (ajuste "Generar informes de sesión", se aplica al reiniciar, `report-settings.json`), guardan en `Documentos\iFuel-informes` con prefijo `ifuel-informe-`, sin abrir la carpeta, sin guía de prueba y sin aviso de grabación. Menú "Informes de sesión": generar ahora, abrir carpeta, borrar (todos / conservar 5 últimos / más de 30 días; el autoguardado en curso nunca se borra). Las betas siguen igual (iFuel-beta, siempre graban y abren la carpeta) y ganan "Borrar informes…".
 - README ES/EN: estado estable, sección "Informes de sesión", hoja de ruta actualizada.
 - Pendiente de probar en Windows: menú y borrado de informes de la estable. Después: vídeos en YouTube, Discord, web con los vídeos.
+
+
+## v0.1.1 (6-dic): SOF e iRating estimado en el standings (petición de compañeros)
+- `src/utils/irating.ts` (con test): SOF por clase (-B·ln(media 2^(-iR/1600)), B=1600/ln2) y variación estimada de iRating por coche (probabilidades por pares, reparto 200/N, suma cero por clase). Es una ESTIMACIÓN con la clasificación actual: iRacing no publica la fórmula y aquí no hay ajuste por abandonos.
+- Standings (libre, pitboard y OBS): SOF en la cabecera (clase única, junto a DRIVER) o en la banda de cada clase (multiclase); junto al iRating de cada piloto, +N en verde / -N en rojo solo con la carrera en marcha (`raceRunning`). El SOF se ve en cualquier sesión de carrera (también en la parrilla).
+- Columna iR más ancha en las plantillas de rejilla (overlay-theme.css y pitboard.css). Pendiente de validar en carrera real: comparar el SOF con el que muestra iRacing y el +/- con el resultado final.
