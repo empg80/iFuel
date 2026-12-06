@@ -73,3 +73,20 @@ test("buildReport funciona aunque no exista ninguna carpeta de datos", () => {
   assert.ok(fs.existsSync(zipPath));
   assert.deepEqual(included, []);
 });
+
+test("listReports y pickReportsToDelete: todos, conservar N, antiguos y protegidos", async () => {
+  const { createRequire } = await import("node:module");
+  const fs = await import("node:fs"); const os = await import("node:os"); const path = await import("node:path");
+  const { listReports, pickReportsToDelete } = createRequire(import.meta.url)("../electron/betaReport.cjs");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ifuel-rep-"));
+  const now = Date.now();
+  const mk = (name, daysAgo) => { const f = path.join(dir, name); fs.writeFileSync(f, "x".repeat(10)); const t = new Date(now - daysAgo * 86400_000); fs.utimesSync(f, t, t); };
+  mk("a.zip", 1); mk("b.zip", 10); mk("c.zip", 40); mk("d.zip", 90); mk("ifuel-beta-AUTOSAVE.zip", 0); fs.writeFileSync(path.join(dir, "notas.txt"), "no es zip");
+  const files = listReports(dir);
+  assert.deepEqual(files.map((f) => f.name), ["ifuel-beta-AUTOSAVE.zip", "a.zip", "b.zip", "c.zip", "d.zip"]);
+  const protect = ["ifuel-beta-AUTOSAVE.zip"];
+  assert.deepEqual(pickReportsToDelete(files, { protect }).map((f) => f.name), ["a.zip", "b.zip", "c.zip", "d.zip"]);
+  assert.deepEqual(pickReportsToDelete(files, { keep: 2, protect }).map((f) => f.name), ["c.zip", "d.zip"]);
+  assert.deepEqual(pickReportsToDelete(files, { olderThanDays: 30, now, protect }).map((f) => f.name), ["c.zip", "d.zip"]);
+  assert.deepEqual(listReports(path.join(dir, "no-existe")), []);
+});

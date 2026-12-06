@@ -10,7 +10,7 @@ iFuel es una aplicación de escritorio para Windows que lee la telemetría de iR
 
 Hecho por [Racing Day](https://www.youtube.com/@RacingDaySimracing) (simracing, carreras y directos en español).
 
-> **Estado: beta.** Estamos probando versiones antes de la `v0.1.0` estable. Descarga la última en [Releases](https://github.com/empg80/iFuel/releases) y cuéntanos qué falla (ver [Informe de pruebas](#informe-de-pruebas-beta)).
+> **Estado: v0.1.0 estable.** Descarga la última en [Releases](https://github.com/empg80/iFuel/releases) y cuéntanos qué falla (ver [Informes de sesión](#informes-de-sesión)).
 
 ---
 
@@ -25,7 +25,7 @@ Hecho por [Racing Day](https://www.youtube.com/@RacingDaySimracing) (simracing, 
 - [Análisis de vueltas (.ibt)](#análisis-de-vueltas-ibt)
 - [Spotter](#spotter)
 - [Privacidad y seguridad](#privacidad-y-seguridad)
-- [Informe de pruebas (beta)](#informe-de-pruebas-beta)
+- [Informes de sesión](#informes-de-sesión)
 - [Desarrollo](#desarrollo)
 - [Hoja de ruta](#hoja-de-ruta)
 - [Créditos y licencia](#créditos-y-licencia)
@@ -64,7 +64,7 @@ Se cambian desde la ventana principal. Cada layout recuerda su monitor, posició
 
 Ventana transparente, siempre encima y sin capturar el ratón. Cada widget se mueve, se escala y se activa o desactiva por separado. Pensado para el monitor donde ves iRacing. Con el overlay bloqueado, los widgets **solo se ven con el coche en pista** (no en garaje, replay ni menús), para que no tapen nada mientras no corres; se desactiva en *Pantalla y posición → Ocultar widgets fuera del coche*.
 
-**Triple pantalla (en pruebas):** en *Pantalla del overlay → Usar todas las pantallas a la vez* el overlay se extiende por todos los monitores y puedes arrastrar los widgets a las pantallas laterales. Además, el botón flotante **iF** abre un panel para mostrar u ocultar cada widget y bloquear o desbloquear el overlay sin ir a la bandeja del sistema (se puede arrastrar y desactivar).
+**Triple pantalla:** en *Pantalla del overlay → Usar todas las pantallas a la vez* el overlay se extiende por todos los monitores y puedes arrastrar los widgets a las pantallas laterales. Además, el botón flotante **iF** abre un panel para mostrar u ocultar cada widget y bloquear o desbloquear el overlay sin ir a la bandeja del sistema (se puede arrastrar y desactivar).
 
 ### Pitboard (segunda pantalla)
 
@@ -228,49 +228,18 @@ Un asistente de voz integrado, con voces naturales pregrabadas en español (y la
 
 ---
 
-## Informe de pruebas (beta)
+## Informes de sesión
 
-El menú **Prueba BETA** graba sola la sesión y, al cerrar iFuel, genera un `.zip` con la grabación y el log para enviarlo al reportar un problema. Antes de compartirlo, ten en cuenta que el log puede incluir rutas de tu equipo (por ejemplo, con tu nombre de usuario de Windows).
+iFuel graba sola cada sesión y, al cerrar, guarda un `.zip` con la grabación y el log en `Documentos\iFuel-informes`. **Nunca se envía solo**: sirve para adjuntarlo cuando reportes un problema. No se abre ninguna carpeta por sorpresa. Antes de compartirlo, ten en cuenta que el log puede incluir rutas de tu equipo (por ejemplo, con tu nombre de usuario de Windows).
 
-El procedimiento para una prueba con iRacing está en [`docs/PRUEBA-REAL.md`](docs/PRUEBA-REAL.md) y las novedades de cada beta, en [`docs/PRUEBA-BETA.txt`](docs/PRUEBA-BETA.txt).
+En el menú **Informes de sesión** puedes desactivar la grabación (se aplica al reiniciar), generar un informe ahora, abrir la carpeta o **borrar informes** (todos, conservar los 5 últimos o los de más de 30 días).
 
----
+Las versiones beta (`-beta.N`) siguen grabando siempre y guardan en `Documentos\iFuel-beta`. El procedimiento para una prueba con iRacing está en [`docs/PRUEBA-REAL.md`](docs/PRUEBA-REAL.md) y las novedades de cada beta, en [`docs/PRUEBA-BETA.txt`](docs/PRUEBA-BETA.txt).
 
-## Desarrollo
-
-**Stack:** Electron 40 · React 19 · Vite · TypeScript, con un servidor de telemetría en Node (`iFuel-telemetry-node`, basado en [`irsdk-node`](https://github.com/bengsfort/irsdk-node)) que publica los datos por WebSocket en `ws://127.0.0.1:7071/ifuel` y sirve la aplicación por HTTP en el mismo puerto. Dentro de la app, el servidor arranca solo.
-
-```bash
-git clone https://github.com/empg80/iFuel.git
-cd iFuel
-npm install
-(cd iFuel-telemetry-node && npm install)
-
-npm run dev             # Vite + Electron (arranca también el servidor de telemetría)
-npm run lint            # revisión de código
-npm run build           # compila el cliente
-npm test                # pruebas del cliente y del servidor (no necesitan iRacing)
-npm run electron:build  # empaqueta la app (en Windows, genera el zip con electron-builder)
-```
-
-Las pruebas usan un SDK de iRacing simulado, así que funcionan en cualquier sistema. `ANALYZE=1 npm run build` genera además `stats.html` con el informe del *bundle*.
-
-Archivos clave:
-
-| Ruta | Contenido |
-| --- | --- |
-| `electron/main.cjs` | Ventanas, layouts, bandeja, IPC y seguridad. |
-| `iFuel-telemetry-node/` | Servidor de telemetría, analizador `.ibt`, servidor estático. |
-| `src/useIfuelWebSocket.ts` | Lectura de telemetría, medias, estrategia y pit clear air. |
-| `src/FreeLayout.tsx`, `src/PitboardLayout.tsx` | Layouts libre y pitboard. |
-| `src/components/ReplayBroadcast.tsx` | Retransmisión: torre, circuito y tarjeta del piloto. |
-| `docs/` | Hoja de ruta, notas de pruebas, capturas y mockups. |
-
----
 
 ## Hoja de ruta
 
-La hoja de ruta y las notas de cada versión están en [`docs/ROADMAP.md`](docs/ROADMAP.md). Antes de la `v0.1.0` estable queda validar la última beta en carrera real y cerrar el README y la publicación. Después: vídeos de presentación, comunidad en Discord e informes de sesión más discretos (sin abrir carpetas, con borrado desde el menú).
+La hoja de ruta y las notas de cada versión están en [`docs/ROADMAP.md`](docs/ROADMAP.md). Próximamente: vídeos de presentación y la comunidad en Discord.
 
 ---
 

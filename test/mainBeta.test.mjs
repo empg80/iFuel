@@ -59,9 +59,10 @@ function loadMain({ version }) {
   return { electron, calls, handlers, ready, userData, docs, mainPath, restore: () => { Module._load = origLoad; } };
 }
 
-async function runAndQuit(version) {
+async function runAndQuit(version, { disabled = false } = {}) {
   const ctx = loadMain({ version });
   try {
+    if (disabled) fs.writeFileSync(path.join(ctx.userData, "report-settings.json"), JSON.stringify({ enabled: false }));
     require(ctx.mainPath);
     ctx.ready();
     await new Promise((r) => setTimeout(r, 1500));
@@ -98,8 +99,20 @@ test("beta: graba sola y al cerrar genera el informe .zip con grabacion y log", 
   assert.match(log, /Cierre: terminado/);
 });
 
-test("version estable: no graba ni genera informe", async () => {
+test("version estable: por defecto graba y genera el informe, pero sin abrir la carpeta ni avisar", async () => {
   const { ctx, recorded } = await runAndQuit("1.0.0");
+  assert.ok(recorded, "graba la sesion");
+  assert.equal(ctx.calls.revealed.length, 0, "no abre el explorador");
+  assert.equal(ctx.calls.notifications.some((n) => /BETA|grabando/i.test(n.title)), false, "no muestra avisos de prueba");
+  const dir = path.join(ctx.docs, "iFuel-informes");
+  const zips = fs.readdirSync(dir).filter((f) => f.endsWith(".zip"));
+  assert.equal(zips.length, 1, "queda un informe (sin el autoguardado)");
+  assert.match(zips[0], /^ifuel-informe-/);
+});
+
+test("version estable con 'Generar informes' desactivado: no graba ni genera nada", async () => {
+  const { ctx, recorded } = await runAndQuit("1.0.0", { disabled: true });
   assert.equal(recorded, false);
   assert.equal(ctx.calls.revealed.length, 0);
+  assert.equal(fs.existsSync(path.join(ctx.docs, "iFuel-informes")), false);
 });

@@ -125,7 +125,7 @@ Qué has visto raro o no te ha gustado (cifras, colores, tamaños, posición de 
 //   outDir    dónde dejar el zip
 //   since     epoch ms: solo se incluyen grabaciones/volcados de esta ejecución
 //   summary   objeto con datos de la ejecución (versión, SO, duración...)
-function buildReport({ userData, outDir, since = 0, summary = {}, now = new Date(), extraFiles = [], fileName = null }) {
+function buildReport({ userData, outDir, since = 0, summary = {}, now = new Date(), extraFiles = [], fileName = null, prefix = "ifuel-beta" }) {
   const entries = [];
   const included = [];
   const add = (file, zipName) => {
@@ -155,7 +155,7 @@ function buildReport({ userData, outDir, since = 0, summary = {}, now = new Date
   entries.push({ name: "NOTAS.txt", data: Buffer.from(NOTES_TEMPLATE, "utf8"), date: now });
 
   fs.mkdirSync(outDir, { recursive: true });
-  const zipPath = path.join(outDir, fileName || `ifuel-beta-${stamp(now)}.zip`);
+  const zipPath = path.join(outDir, fileName || `${prefix}-${stamp(now)}.zip`);
   // escritura atómica: un cierre a mitad no deja un zip corrupto
   const tmpPath = `${zipPath}.tmp`;
   fs.writeFileSync(tmpPath, createZip(entries));
@@ -163,4 +163,29 @@ function buildReport({ userData, outDir, since = 0, summary = {}, now = new Date
   return { zipPath, included };
 }
 
-module.exports = { isBeta, createZip, crc32, buildReport, stamp, NOTES_TEMPLATE };
+// Informes guardados en una carpeta: [{ name, file, size, mtimeMs }] del más nuevo al más antiguo.
+function listReports(dir) {
+  let names = [];
+  try { names = fs.readdirSync(dir); } catch { return []; }
+  const out = [];
+  for (const name of names) {
+    if (!/\.zip$/i.test(name)) continue;
+    try {
+      const file = path.join(dir, name);
+      const st = fs.statSync(file);
+      if (st.isFile()) out.push({ name, file, size: st.size, mtimeMs: st.mtimeMs });
+    } catch { /* desaparece: se omite */ }
+  }
+  return out.sort((a, b) => b.mtimeMs - a.mtimeMs);
+}
+
+// Qué informes borrar: todos, o conservar los `keep` más recientes, o los de más de `olderThanDays` días.
+// `protect` son nombres que nunca se tocan (el autoguardado de la ejecución en curso).
+function pickReportsToDelete(files, { keep = null, olderThanDays = null, now = Date.now(), protect = [] } = {}) {
+  const cand = files.filter((f) => !protect.includes(f.name)).sort((a, b) => b.mtimeMs - a.mtimeMs);
+  if (keep != null) return cand.slice(Math.max(0, keep));
+  if (olderThanDays != null) return cand.filter((f) => now - f.mtimeMs > olderThanDays * 86400_000);
+  return cand;
+}
+
+module.exports = { isBeta, createZip, crc32, buildReport, stamp, NOTES_TEMPLATE, listReports, pickReportsToDelete };

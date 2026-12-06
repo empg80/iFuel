@@ -462,3 +462,10 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 
 ## beta.78
 - Informe de la beta.77: sin errores de YAML ni parpadeo del plan (8 cambios de estado en una carrera completa; terminó con 0,19 L en la prueba sin parada). Corregido: el recorte de standings del pitboard (RaceStandingsWidgetContainer) usa la altura real de fila (antes 25,3 px fijos; en su pantalla 30 px, la fila propia quedaba cortada con 19 coches); la duración manual del planificador se descarta al cambiar de sesión (sessionKey). Pendiente de validar por Kike.
+
+
+## v0.1.0 estable (6-dic)
+- Kike da por validadas las betas 72-78 y mantiene el nombre iFuel.
+- Informes de sesión en la estable: graban por defecto (ajuste "Generar informes de sesión", se aplica al reiniciar, `report-settings.json`), guardan en `Documentos\iFuel-informes` con prefijo `ifuel-informe-`, sin abrir la carpeta, sin guía de prueba y sin aviso de grabación. Menú "Informes de sesión": generar ahora, abrir carpeta, borrar (todos / conservar 5 últimos / más de 30 días; el autoguardado en curso nunca se borra). Las betas siguen igual (iFuel-beta, siempre graban y abren la carpeta) y ganan "Borrar informes…".
+- README ES/EN: estado estable, sección "Informes de sesión", hoja de ruta actualizada.
+- Pendiente de probar en Windows: menú y borrado de informes de la estable. Después: vídeos en YouTube, Discord, web con los vídeos.

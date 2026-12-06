@@ -1101,10 +1101,26 @@ function buildLegacyMenuTemplate() {
               { label: "Abrir guía de la prueba", click: () => openTestGuide() },
               { label: "Generar informe ahora (zip)", click: () => generateBetaReport({ reveal: true }) },
               { label: "Abrir carpeta de informes", click: () => shell.openPath(betaReportsDir()) },
+              { label: "Borrar informes…", click: () => deleteReportsDialog() },
             ],
           },
         ]
-      : []),
+      : [
+          {
+            label: "Informes de sesión",
+            submenu: [
+              {
+                label: "Generar informes de sesión (se aplica al reiniciar)",
+                type: "checkbox",
+                checked: reportSettings.enabled,
+                click: (item) => { reportSettings.enabled = !!item.checked; saveReportSettings(); },
+              },
+              { label: "Generar informe ahora (zip)", enabled: reportsActive, click: () => generateBetaReport({ reveal: true }) },
+              { label: "Abrir carpeta de informes", click: () => { fs.mkdirSync(betaReportsDir(), { recursive: true }); shell.openPath(betaReportsDir()); } },
+              { label: "Borrar informes…", click: () => deleteReportsDialog() },
+            ],
+          },
+        ]),
   ];
 }
 
@@ -1446,11 +1462,12 @@ function notify(title, body) {
   }
 }
 
-function startRecording() {
+function startRecording({ quiet = false } = {}) {
   if (!telemetryHandle) return notify("iFuel", "El servidor de telemetría no está en marcha");
   try {
     recordingFile = telemetryHandle.startRecording(diagnosticsDir());
-    notify("iFuel: grabando sesión", path.basename(recordingFile));
+    if (quiet) console.log(`[iFuel] grabando sesión: ${path.basename(recordingFile)}`);
+    else notify("iFuel: grabando sesión", path.basename(recordingFile));
   } catch (err) {
     console.error("No se pudo iniciar la grabación:", err);
   }
@@ -1480,7 +1497,18 @@ function saveSnapshot() {
 }
 
 // --- Beta: grabación automática, volcados periódicos del SDK e informe .zip al cerrar
-const betaReportsDir = () => path.join(app.getPath("documents"), "iFuel-beta");
+const betaReportsDir = () => path.join(app.getPath("documents"), isBetaBuild ? "iFuel-beta" : "iFuel-informes");
+// Informes de sesión: en las betas siempre; en la estable según el ajuste (activado por defecto, se aplica al arrancar)
+const reportSettingsPath = path.join(app.getPath("userData"), "report-settings.json");
+const reportSettings = { enabled: true };
+try {
+  const raw = JSON.parse(fs.readFileSync(reportSettingsPath, "utf8"));
+  if (typeof raw.enabled === "boolean") reportSettings.enabled = raw.enabled;
+} catch { /* primera vez: activado */ }
+const reportsActive = isBetaBuild || reportSettings.enabled;
+const saveReportSettings = () => {
+  try { fs.writeFileSync(reportSettingsPath, JSON.stringify(reportSettings, null, 2)); } catch { /* best-effort */ }
+};
 let betaTimer = null;
 let betaSnapshotsTaken = 0;
 let betaConnectedAt = null;
@@ -1490,13 +1518,15 @@ const betaAutosaveMs = Number(process.env.IFUEL_BETA_AUTOSAVE_MS) || 3 * 60_000;
 const BETA_AUTOSAVE_NAME = "ifuel-beta-AUTOSAVE.zip";
 
 function startBetaSession() {
-  if (!isBetaBuild || !telemetryHandle) return;
-  startRecording();
-  console.log(`[iFuel] Informes beta en: ${betaReportsDir()}`);
-  notify(
-    `iFuel BETA ${app.getVersion()}: grabando la prueba`,
-    `Al cerrar (bandeja → Quit iFuel) se genera el informe en ${betaReportsDir()}`,
-  );
+  if (!reportsActive || !telemetryHandle) return;
+  startRecording({ quiet: !isBetaBuild });
+  console.log(`[iFuel] Informes de sesión en: ${betaReportsDir()}`);
+  if (isBetaBuild) {
+    notify(
+      `iFuel BETA ${app.getVersion()}: grabando la prueba`,
+      `Al cerrar (bandeja → Quit iFuel) se genera el informe en ${betaReportsDir()}`,
+    );
+  }
   // Copia de seguridad: si la app se cierra a la fuerza (administrador de tareas, cuelgue) queda el último informe
   betaAutosaveTimer = setInterval(() => {
     try {
@@ -1524,6 +1554,36 @@ function startBetaSession() {
   }, 5000);
 }
 
+// Borrar informes guardados: cuenta archivos y MB, ofrece borrar todos, conservar los últimos o borrar los antiguos.
+async function deleteReportsDialog() {
+  const dir = betaReportsDir();
+  const protect = reportsActive ? [BETA_AUTOSAVE_NAME] : [];
+  const files = betaReport.listReports(dir).filter((f) => !protect.includes(f.name));
+  const mb = (n) => (n / 1048576).toFixed(1);
+  if (files.length === 0) {
+    await dialog.showMessageBox({ type: "info", message: "No hay informes guardados.", detail: dir, buttons: ["Aceptar"] });
+    return;
+  }
+  const total = files.reduce((n, f) => n + f.size, 0);
+  const KEEP = 5, DAYS = 30;
+  const { response } = await dialog.showMessageBox({
+    type: "question",
+    message: `Hay ${files.length} informes (${mb(total)} MB) en la carpeta de informes.`,
+    detail: `${dir}\n\nElige qué borrar. Esta acción no se puede deshacer.`,
+    buttons: ["Borrar todos", `Conservar los ${KEEP} últimos`, `Borrar los de más de ${DAYS} días`, "Cancelar"],
+    defaultId: 3,
+    cancelId: 3,
+  });
+  if (response === 3) return;
+  const pick = response === 0 ? {} : response === 1 ? { keep: KEEP } : { olderThanDays: DAYS };
+  const doomed = betaReport.pickReportsToDelete(files, { ...pick, protect });
+  let freed = 0, removed = 0;
+  for (const f of doomed) {
+    try { fs.rmSync(f.file, { force: true }); freed += f.size; removed++; } catch { /* en uso: se omite */ }
+  }
+  await dialog.showMessageBox({ type: "info", message: `Borrados ${removed} informes (${mb(freed)} MB).`, buttons: ["Aceptar"] });
+}
+
 function openTestGuide() {
   const guide = isDev
     ? path.join(__dirname, "..", "docs", "PRUEBA-BETA.txt")
@@ -1540,6 +1600,7 @@ function generateBetaReport({ reveal = false, name = null } = {}) {
       userData: app.getPath("userData"),
       outDir: betaReportsDir(),
       fileName: name,
+      prefix: isBetaBuild ? "ifuel-beta" : "ifuel-informe",
       since: runStartedAt - 1000,
       summary: {
         app: `iFuel ${app.getVersion()}`,
@@ -1780,7 +1841,7 @@ app.on("before-quit", (event) => {
   if (topmostTimer) clearInterval(topmostTimer);
   if (betaTimer) clearInterval(betaTimer);
   if (betaAutosaveTimer) clearInterval(betaAutosaveTimer);
-  if (isBetaBuild) {
+  if (reportsActive) {
     // volcado final con la sesión aún viva, antes de parar el servidor
     try {
       if (telemetryHandle?.isSdkConnected?.()) telemetryHandle.saveSnapshot(diagnosticsDir());
@@ -1800,9 +1861,9 @@ app.on("before-quit", (event) => {
     .finally(() => {
       if (timedOut) console.error(`[iFuel] Cierre: el servidor no paró en ${STOP_TIMEOUT_MS} ms; se continúa`);
       else console.log("[iFuel] Cierre: servidor parado");
-      if (isBetaBuild) {
-        // el servidor ya cerró la grabación gzip: ahora sí, el informe definitivo
-        const zip = generateBetaReport({ reveal: true });
+      if (reportsActive) {
+        // el servidor ya cerró la grabación gzip: ahora sí, el informe definitivo (la estable no abre la carpeta)
+        const zip = generateBetaReport({ reveal: isBetaBuild });
         if (zip) {
           console.log(`[iFuel] Cierre: informe final ${zip}`);
           try {
@@ -1813,7 +1874,7 @@ app.on("before-quit", (event) => {
         } else {
           // el final falló: que al menos se vea el último autoguardado
           const auto = path.join(betaReportsDir(), BETA_AUTOSAVE_NAME);
-          if (fs.existsSync(auto)) shell.showItemInFolder(auto);
+          if (isBetaBuild && fs.existsSync(auto)) shell.showItemInFolder(auto);
         }
       }
       console.log("[iFuel] Cierre: terminado");

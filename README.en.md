@@ -10,7 +10,7 @@ iFuel is a Windows desktop app that reads iRacing telemetry and shows it where y
 
 Made by [Racing Day](https://www.youtube.com/@RacingDaySimracing) (sim racing, races and live streams in Spanish).
 
-> **Status: beta.** We are testing builds before the stable `v0.1.0`. Grab the latest from [Releases](https://github.com/empg80/iFuel/releases) and tell us what breaks (see [Test report](#test-report-beta)). The app interface is currently in Spanish.
+> **Status: stable v0.1.0.** Grab the latest from [Releases](https://github.com/empg80/iFuel/releases) and tell us what breaks (see [Session reports](#session-reports)). The app interface is currently in Spanish.
 
 ---
 
@@ -25,7 +25,7 @@ Made by [Racing Day](https://www.youtube.com/@RacingDaySimracing) (sim racing, r
 - [Lap analysis (.ibt)](#lap-analysis-ibt)
 - [Spotter](#spotter)
 - [Privacy and security](#privacy-and-security)
-- [Test report (beta)](#test-report-beta)
+- [Session reports](#session-reports)
 - [Development](#development)
 - [Roadmap](#roadmap)
 - [Credits and license](#credits-and-license)
@@ -64,7 +64,7 @@ Switch from the main window. Each layout remembers its monitor, position and siz
 
 A transparent, always-on-top, click-through window. Each widget can be moved, scaled and enabled or disabled independently. Meant for the monitor where you watch iRacing. With the overlay locked, widgets are **only shown while you are in the car** (not in the garage, replay or menus) so they never get in the way when you are not driving; turn it off in *Screen and position → Hide widgets out of car*.
 
-**Triple screen (being tested):** under *Overlay screen → Use all screens at once* the overlay spans every monitor and you can drag widgets onto the side screens. The floating **iF** button also opens a panel to show or hide each widget and lock or unlock the overlay without going to the system tray (it can be dragged and turned off).
+**Triple screen:** under *Overlay screen → Use all screens at once* the overlay spans every monitor and you can drag widgets onto the side screens. The floating **iF** button also opens a panel to show or hide each widget and lock or unlock the overlay without going to the system tray (it can be dragged and turned off).
 
 ### Pitboard (second screen)
 
@@ -227,13 +227,13 @@ A built-in voice assistant using natural pre-recorded Spanish voices (the system
 
 ---
 
-## Test report (beta)
+## Session reports
 
-The **Prueba BETA** menu records your session on its own and, when you close iFuel, produces a `.zip` with the recording and the log to send when reporting a problem. Before sharing it, keep in mind that the log may include paths from your PC (for example, your Windows user name).
+iFuel records every session on its own and, when you close it, saves a `.zip` with the recording and the log in `Documents\iFuel-informes`. **It is never sent automatically**: it is there to attach when you report a problem, and no folder opens by itself. Before sharing it, keep in mind that the log may include paths from your PC (for example, your Windows user name).
 
-The procedure for a test with iRacing is in [`docs/PRUEBA-REAL.md`](docs/PRUEBA-REAL.md) (Spanish) and the notes for each beta are in [`docs/PRUEBA-BETA.txt`](docs/PRUEBA-BETA.txt).
+The **Informes de sesión** menu lets you turn recording off (applies on restart), generate a report now, open the folder or **delete reports** (all, keep the last 5, or those older than 30 days).
 
----
+Beta builds (`-beta.N`) always record and save to `Documents\iFuel-beta`. The procedure for a test with iRacing is in [`docs/PRUEBA-REAL.md`](docs/PRUEBA-REAL.md) (Spanish) and the notes for each beta are in [`docs/PRUEBA-BETA.txt`](docs/PRUEBA-BETA.txt).
 
 ## Development
 
@@ -269,7 +269,7 @@ Key files:
 
 ## Roadmap
 
-The roadmap and per-version notes are in [`docs/ROADMAP.md`](docs/ROADMAP.md) (Spanish). Before the stable `v0.1.0` we still need to validate the latest beta in a real race and finish the README and publication. After that: presentation videos, a Discord community and more discreet session reports (no folders opening by themselves, with deletion from the menu).
+The roadmap and per-version notes are in [`docs/ROADMAP.md`](docs/ROADMAP.md) (Spanish). Coming next: presentation videos and a Discord community.
 
 ---
 
