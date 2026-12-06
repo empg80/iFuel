@@ -10,7 +10,7 @@ iFuel is a Windows desktop app that reads iRacing telemetry and shows it where y
 
 Made by [Racing Day](https://www.youtube.com/@RacingDaySimracing) (sim racing, races and live streams in Spanish).
 
-> **Status: stable v0.1.0.** Grab the latest from [Releases](https://github.com/empg80/iFuel/releases) and tell us what breaks (see [Session reports](#session-reports)). The app interface is currently in Spanish.
+> **Status: stable.** Grab the latest from [Releases](https://github.com/empg80/iFuel/releases) and tell us what breaks (see [Session reports](#session-reports)). The app interface is currently in Spanish.
 
 ---
 

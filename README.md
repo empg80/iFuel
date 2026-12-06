@@ -10,7 +10,7 @@ iFuel es una aplicación de escritorio para Windows que lee la telemetría de iR
 
 Hecho por [Racing Day](https://www.youtube.com/@RacingDaySimracing) (simracing, carreras y directos en español).
 
-> **Estado: v0.1.0 estable.** Descarga la última en [Releases](https://github.com/empg80/iFuel/releases) y cuéntanos qué falla (ver [Informes de sesión](#informes-de-sesión)).
+> **Estado: estable.** Descarga la última en [Releases](https://github.com/empg80/iFuel/releases) y cuéntanos qué falla (ver [Informes de sesión](#informes-de-sesión)).
 
 ---
 
