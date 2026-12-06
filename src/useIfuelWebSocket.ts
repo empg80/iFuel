@@ -134,6 +134,7 @@ type RawMessage = {
   sessionLapsTotal?: number | null;
   sessionElapsed?: number | null;
   sessionName?: string | null;
+  sessionKey?: string | null;
   sessionType?: string | null;
 
   // datos de pista/meteo
@@ -245,6 +246,7 @@ export type IfuelState = {
   sessionLapsTotal?: number | null;
   sessionElapsed?: number | null;
   sessionName?: string | null;
+  sessionKey?: string | null;
   sessionType?: string | null;
 
   // Track info
@@ -802,6 +804,7 @@ export function useIfuelWebSocket(url: string, options: IfuelOptions = {}) {
             sessionLapsTotal: sessionLapsTotal ?? null,
             sessionElapsed: sessionElapsed ?? null,
             sessionName: sessionName ?? null,
+            sessionKey: sessionKey ?? null,
             sessionType: sessionType ?? null,
             // Track info
             trackName: trackName ?? "",
