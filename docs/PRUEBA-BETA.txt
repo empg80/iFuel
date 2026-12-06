@@ -1,5 +1,8 @@
 iFUEL BETA - GUIA DE LA PRUEBA
 ==============================
+NOVEDAD BETA.74
+- Panel "iF": corregido el fallo por el que, tras marcar un widget, no se podía desmarcar con el siguiente clic (había que pulsar de nuevo el icono). Con el overlay bloqueado, cualquier botón o casilla del overlay responde ahora a clics seguidos.
+QUÉ MIRAR: con el overlay bloqueado, abre "iF" y marca/desmarca el mismo widget varias veces seguidas; igual con los botones de los widgets (margen de combustible +/-).
 NOVEDAD BETA.73
 - Triple pantalla: Pantalla y posición > Pantalla del overlay > "Usar todas las pantallas a la vez". El overlay se extiende por todos los monitores y los widgets se pueden arrastrar a las pantallas laterales (si cambias de modo, las posiciones guardadas pueden moverse: usa "Restablecer posiciones"). Con monitores de distinta escala de Windows puede haber desajustes: dínoslo.
 - Botón flotante "iF" en el overlay: abre un panel para mostrar/ocultar cada widget y bloquear/desbloquear sin ir a la bandeja. Se puede arrastrar a otro sitio y desactivar en Pantalla y posición > "Botón flotante para mostrar/ocultar widgets". Está semitransparente hasta que pasas el ratón.

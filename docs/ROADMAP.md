@@ -442,3 +442,7 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 - Tocar: productName/appId/nombre del zip y exe, textos de la app, README ES/EN, repo (GitHub redirige el antiguo; cambiar REPO en electron/updateCheck.cjs), vídeos y capturas.
 - Imprescindible: migrar la carpeta de datos de usuario (userData) del nombre antiguo al nuevo en el primer arranque, para no perder ajustes, posiciones, frases del spotter ni informes.
 - Evitar prefijos i / Race / Pit (muy usados en el nicho). Candidatos barajados: CleanAir, Undercut, Outlap, Racing Day Pit. Comprobar disponibilidad (GitHub, Google, foros de iRacing) antes de decidir.
+
+
+## beta.74
+- Corregido: con el overlay bloqueado, tras pulsar una casilla del panel "iF" el siguiente clic se perdía (el proceso principal restablecía el click-through al cambiar el estado y el renderer no reafirmaba la captura). `useClickableControls` reenvía la captura cada ~100 ms mientras el ratón está sobre un control y en mousedown. Pendiente de validar por Kike en Windows.
