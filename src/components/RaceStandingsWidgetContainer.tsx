@@ -70,17 +70,37 @@ export const RaceStandingsWidgetContainer: React.FC<Props> = ({
     };
   }, [isPitboard]);
 
+  // Altura real de una fila: depende de la escala de Windows y la tipografía (en la beta.77 se suponían 25,3 px y con
+  // filas de 30 px se calculaban filas de más: con 19 coches la tuya quedaba cortada por abajo).
+  const rowPitch = useRef(25.3);
+  const recalc = useCallback(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const data = el.querySelectorAll<HTMLElement>(".race-standings__row:not(.race-standings__row--header)");
+    if (data.length >= 2) {
+      const pitch = (data[data.length - 1].offsetTop - data[0].offsetTop) / (data.length - 1);
+      if (pitch > 14 && pitch < 80) rowPitch.current = pitch;
+    } else if (data.length === 1 && data[0].offsetHeight > 14) {
+      rowPitch.current = data[0].offsetHeight;
+    }
+    const OVERHEAD = 56; // cabecera de columnas y márgenes (el reloj y las vueltas ya salen en la cabecera del pitboard)
+    const next = Math.max(4, Math.floor((el.clientHeight - OVERHEAD) / rowPitch.current));
+    setMaxRows((prev) => (prev === next ? prev : next));
+  }, []);
+
   useEffect(() => {
     const el = boxRef.current;
     if (!isPitboard || !el || typeof ResizeObserver === "undefined") return;
-    const ROW_H = 25.3; // fila de la tabla (incluye separaciones de clase y huecos)
-    const OVERHEAD = 56; // cabecera de columnas y márgenes (el reloj y las vueltas ya salen en la cabecera del pitboard)
-    const update = () => setMaxRows(Math.max(4, Math.floor((el.clientHeight - OVERHEAD) / ROW_H)));
-    update();
-    const ro = new ResizeObserver(update);
+    recalc();
+    const ro = new ResizeObserver(recalc);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [isPitboard]);
+  }, [isPitboard, recalc]);
+
+  // Al cambiar el número de coches o el recorte, volver a medir la fila real
+  useEffect(() => {
+    if (isPitboard) recalc();
+  }, [isPitboard, recalc, raceStandingsRows.length, maxRows]);
 
   const handleMouseDown = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {

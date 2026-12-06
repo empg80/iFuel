@@ -1,5 +1,9 @@
 iFUEL BETA - GUIA DE LA PRUEBA
 ==============================
+NOVEDAD BETA.78
+- Pitboard, standings: con muchos coches (19-24) tu fila se quedaba cortada por abajo (parecía que no aparecías). El recorte usaba una altura de fila fija; ahora mide la altura real de la fila en tu pantalla.
+- Planificador: la duración manual (el 41 min que se quedó guardado) ya no persiste entre sesiones: al cambiar de sesión vuelve a automático (45 min en la carrera).
+QUÉ MIRAR: carrera con 19+ coches saliendo el último: tu fila debe verse en el standings del pitboard (con hueco "··· N more" si hace falta). El planificador debe marcar la duración real de la sesión con la etiqueta "auto".
 NOVEDAD BETA.77 - REVISION DEL INFORME DE SESION
 - Standings con una sola clase: se ve siempre el líder, 3 por delante y 3 por detrás (hasta 10 filas); si vas entre los 10 primeros ya salen los que tienes detrás. Igual en Pitboard y layout libre.
 - Planificador: la duración de carrera usa la duración total de la sesión (45' ya no sale 41').

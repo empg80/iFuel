@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { IfuelState } from "../../useIfuelWebSocket";
 import { planStints } from "../../utils/stintPlan";
 import { clockStr, lapStr } from "./fmt";
@@ -25,6 +25,24 @@ const load = (): Partial<Record<Key, number>> => {
 /** Planificador de stints: valores automáticos desde la telemetría; los que toques se recuerdan. */
 export const StintPlannerCard: React.FC<{ state: IfuelState | null }> = ({ state }) => {
   const [ov, setOv] = useState<Partial<Record<Key, number>>>(load);
+  // La duración manual es de una sesión: al cambiar de sesión vuelve a automático (antes un 41 tocado una vez se quedaba para siempre)
+  const sessionKey = state?.sessionKey ?? null;
+  useEffect(() => {
+    if (!sessionKey) return;
+    try {
+      const prev = localStorage.getItem(KEY + "-session");
+      if (prev !== sessionKey) {
+        localStorage.setItem(KEY + "-session", sessionKey);
+        setOv((cur) => {
+          if (cur.durationMin == null) return cur;
+          const next = { ...cur };
+          delete next.durationMin;
+          try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* en memoria */ }
+          return next;
+        });
+      }
+    } catch { /* sin almacenamiento */ }
+  }, [sessionKey]);
   const t = state?.sessionTimeRemain;
   const total = state?.sessionTimeTotal;
   // Duración de la carrera = tiempo total de la sesión (45 min), no lo que queda ahora (en la salida marcaba 41 y bajaba)
