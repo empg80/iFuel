@@ -67,6 +67,12 @@ export const QuickWidgetPanel: React.FC = () => {
               <span>{w.label}</span>
             </label>
           ))}
+          {(st.displayCount ?? 1) > 1 && (
+            <label className="qw__row qw__row--sep" title="Extiende el overlay por todos los monitores (la página se recarga)">
+              <input type="checkbox" checked={!!st.overlayAllDisplays} onChange={(e) => set({ overlayAllDisplays: e.target.checked })} />
+              <span>Triple pantalla (todos los monitores)</span>
+            </label>
+          )}
           <button className="qw__lock" type="button" onClick={() => set({ widgetsLocked: !locked })}>
             {locked ? "Desbloquear para mover" : "Bloquear (clics atraviesan)"}
           </button>

@@ -15,6 +15,7 @@ declare global {
     showAllWidgets?: boolean;
     hideOutOfCar?: boolean;
     overlayAllDisplays?: boolean;
+    displayCount?: number;
     quickPanelVisible?: boolean;
     widgetsLocked?: boolean;
     /** La ventana principal es ahora mismo un overlay transparente sobre el juego (lo calcula main). */

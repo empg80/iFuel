@@ -1,5 +1,9 @@
 iFUEL BETA - GUIA DE LA PRUEBA
 ==============================
+NOVEDAD BETA.76
+- Triple pantalla: los botones de bloquear/desbloquear, pasar a Pitboard y el indicador "SERVER ON" ya van en la esquina del monitor elegido (antes quedaban en la esquina de la ventana, fuera de tus monitores).
+- El panel "iF" incluye ahora la casilla "Triple pantalla (todos los monitores)" (solo con más de un monitor): actívala o desactívala sin ir a la bandeja. La página se recarga al cambiarla.
+QUÉ MIRAR: con el monitor pequeño arriba, los iconos 🔒 y ▦ deben verse y funcionar; la casilla del panel "iF" debe activar/desactivar la triple pantalla.
 NOVEDAD BETA.75
 - Triple pantalla con monitores de distinta altura o posición (p. ej. uno pequeño encima): los widgets, el botón "iF" y "Restablecer posiciones" ya solo colocan cosas dentro de un monitor real; lo que caía en la zona vacía entre monitores pasa al monitor elegido (o al más cercano al arrastrar). Al cambiar de pantalla o activar/desactivar "Usar todas las pantallas" la página se recarga para recolocarlos.
 QUÉ MIRAR: con el monitor pequeño arriba y "Usar todas las pantallas", pulsa "Restablecer posiciones": todos los widgets deben quedar en tus monitores y poder moverse. Arrastra uno por la zona vacía: debe saltar al monitor más cercano.

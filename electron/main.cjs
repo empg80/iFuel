@@ -591,7 +591,7 @@ function readReplayColors() {
   }
 }
 function fullOverlayState() {
-  return { ...overlayState, overlayActive: windowIsOverlay, replayCustom: readReplayColors() };
+  return { ...overlayState, overlayActive: windowIsOverlay, displayCount: screen.getAllDisplays().length, replayCustom: readReplayColors() };
 }
 
 handleTrusted("overlay:get-state", () => {
@@ -694,6 +694,7 @@ function sendOverlayState() {
   if (!mainWindow) return;
   if (syncWindowMode()) return; // la ventana nueva envía el estado al terminar de cargar
   mainWindow.webContents.send("overlay-state-changed", fullOverlayState());
+  reloadIfScreensChanged(); // p. ej. al activar "triple pantalla" desde el panel iF
   refreshTray();
 }
 

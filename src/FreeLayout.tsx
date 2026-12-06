@@ -1,4 +1,5 @@
 // src/FreeLayout.tsx
+import { primaryScreen } from "./utils/position";
 import React from "react";
 import type { IfuelState } from "./useIfuelWebSocket";
 import type { StandingsRow } from "./types/standings";
@@ -56,6 +57,11 @@ export const FreeLayout: React.FC<FreeLayoutProps> = ({
 
   if (hidden) return <div className="app-root app-root--free"><QuickWidgetPanel /></div>;
 
+  // En triple pantalla los botones y el estado van en la esquina del monitor elegido, no de la ventana (que puede tener zonas vacías)
+  const scr = primaryScreen();
+  const ctlStyle = scr ? { top: scr.y + 46, right: window.innerWidth - (scr.x + scr.width) + 16 } : undefined;
+  const statusStyle = scr ? { top: scr.y + 10, right: window.innerWidth - (scr.x + scr.width) + 10 } : undefined;
+
   return (
     <div className="app-root app-root--free">
       <QuickWidgetPanel />
@@ -67,7 +73,7 @@ export const FreeLayout: React.FC<FreeLayoutProps> = ({
           </div>
         </>
       )}
-      <div className="free-controls" data-clickable>
+      <div className="free-controls" data-clickable style={ctlStyle}>
         <button
           type="button"
           className={`free-controls__btn${widgetsLocked ? "" : " free-controls__btn--on"}`}
@@ -86,7 +92,7 @@ export const FreeLayout: React.FC<FreeLayoutProps> = ({
           <span aria-hidden="true">▦</span>
         </button>
       </div>
-      <div className={`server-status server-status--${serverStatus}`}>
+      <div className={`server-status server-status--${serverStatus}`} style={statusStyle}>
         {label}
       </div>
 

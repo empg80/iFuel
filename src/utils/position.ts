@@ -66,6 +66,12 @@ export function clampPosition(
   return best;
 }
 
+/** Monitor elegido por el usuario dentro de la ventana del overlay (null = sin información: usar la ventana entera). */
+export function primaryScreen(): ScreenRect | null {
+  const screens = getScreens();
+  return screens.find((r) => r.primary) ?? screens[0] ?? null;
+}
+
 /** Posición para widgets sin posición válida (primera vez, tras restablecer o monitor desconectado): dentro del monitor elegido. */
 function placeInPrimary(pos: WidgetPosition, screens: ScreenRect[]): WidgetPosition | null {
   if (screens.length === 0) return null;

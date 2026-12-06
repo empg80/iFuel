@@ -14,3 +14,4 @@
 .qw__row { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 15px; cursor: pointer; }
 .qw__row input { accent-color: #28beff; width: 16px; height: 16px; }
 .qw__lock { margin-top: 8px; width: 100%; padding: 7px; border-radius: 8px; border: 1px solid rgba(255,60,170,.7); background: rgba(255,60,170,.12); color: #ffd0ec; font-size: 14px; cursor: pointer; }
+.qw__row--sep { margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12); }

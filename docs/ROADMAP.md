@@ -450,3 +450,7 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 
 ## beta.75
 - Triple pantalla con monitores desalineados: `screenRects` (overlayWindow.cjs) da los monitores reales en coordenadas de la ventana; `clampPosition` los usa (zona muerta -> monitor más cercano; sin posición válida -> monitor elegido). Recarga al cambiar la disposición. Pendiente de validar por Kike con el monitor pequeño encima.
+
+
+## beta.76
+- Controles (bloquear, pitboard) y SERVER ON en la esquina del monitor elegido (`primaryScreen`); casilla "Triple pantalla" en el panel iF (displayCount en el estado; recarga al cambiar la disposición desde sendOverlayState). Pendiente de validar por Kike.
