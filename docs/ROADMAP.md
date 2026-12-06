@@ -446,3 +446,7 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 
 ## beta.74
 - Corregido: con el overlay bloqueado, tras pulsar una casilla del panel "iF" el siguiente clic se perdía (el proceso principal restablecía el click-through al cambiar el estado y el renderer no reafirmaba la captura). `useClickableControls` reenvía la captura cada ~100 ms mientras el ratón está sobre un control y en mousedown. Pendiente de validar por Kike en Windows.
+
+
+## beta.75
+- Triple pantalla con monitores desalineados: `screenRects` (overlayWindow.cjs) da los monitores reales en coordenadas de la ventana; `clampPosition` los usa (zona muerta -> monitor más cercano; sin posición válida -> monitor elegido). Recarga al cambiar la disposición. Pendiente de validar por Kike con el monitor pequeño encima.

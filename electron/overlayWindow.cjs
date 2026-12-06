@@ -44,6 +44,24 @@ function overlayBounds(screen, state) {
 }
 
 /**
+ * Monitores reales dentro de la ventana del overlay, en coordenadas de la ventana (origen = esquina de `overlayBounds`).
+ * En triple pantalla con monitores de distinta altura/posición la ventana (un rectángulo) contiene zonas muertas
+ * que no pertenecen a ningún monitor: los widgets solo deben vivir dentro de estos rectángulos.
+ * `primary` marca el monitor elegido por el usuario (donde caen los widgets sin posición válida).
+ */
+function screenRects(screen, state) {
+  const win = overlayBounds(screen, state);
+  const displays = screen.getAllDisplays();
+  const all = state.overlayAllDisplays && displays.length > 1;
+  const chosen = pickDisplay(screen, state.overlayDisplayId, state.overlayDisplayBounds);
+  const list = all ? displays : [chosen];
+  return list.map((d) => ({
+    x: d.bounds.x - win.x, y: d.bounds.y - win.y, width: d.bounds.width, height: d.bounds.height,
+    primary: d.id === chosen.id,
+  }));
+}
+
+/**
  * Posición/tamaño guardados de la ventana normal (pitboard en el monitor secundario).
  * Devuelve los bounds si siguen cayendo en algún monitor conectado; si no (monitor desconectado), null.
  */
@@ -159,6 +177,7 @@ module.exports = {
   shouldUseOverlay,
   pickDisplay,
   unionBounds,
+  screenRects,
   overlayBounds,
   pickWindowBounds,
   defaultWindowBounds,

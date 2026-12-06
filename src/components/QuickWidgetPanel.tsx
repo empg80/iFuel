@@ -1,5 +1,6 @@
 import React from "react";
 import { useOverlayState } from "../contexts/useOverlayState";
+import { clampPosition } from "../utils/position";
 import "../styles/quickpanel.css";
 
 type Key = "fuelVisible" | "dashVisible" | "standingBattleVisible" | "standingsVisible" | "driverVisible" | "weatherVisible" | "carVisible" | "yellowVisible" | "pitClearAirVisible";
@@ -19,9 +20,9 @@ const POS_KEY = "ifuel-quick-pos";
 function readPos(): { x: number; y: number } {
   try {
     const p = JSON.parse(localStorage.getItem(POS_KEY) ?? "null");
-    if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) return p;
+    if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) return clampPosition(p);
   } catch { /* sin almacenamiento */ }
-  return { x: 12, y: 12 };
+  return clampPosition({ x: 12, y: 12 }); // dentro de un monitor real (no en la zona muerta de la triple pantalla)
 }
 
 /** Botón flotante del overlay: abre un panel para mostrar/ocultar widgets y bloquear/editar, sin ir a la bandeja. */
@@ -43,7 +44,7 @@ export const QuickWidgetPanel: React.FC = () => {
     const d = drag.current; if (!d) return;
     if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 5) return;
     d.moved = true;
-    setPos({ x: Math.max(0, Math.min(window.innerWidth - 44, e.clientX - d.dx)), y: Math.max(0, Math.min(window.innerHeight - 44, e.clientY - d.dy)) });
+    setPos(clampPosition({ x: e.clientX - d.dx, y: e.clientY - d.dy }));
   };
   const onUp = () => {
     const d = drag.current; drag.current = null;

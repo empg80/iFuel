@@ -47,6 +47,9 @@ contextBridge.exposeInMainWorld("ifuelOverlay", {
 
   getState: () => ipcRenderer.invoke("overlay:get-state"),
 
+  /** Monitores reales dentro de la ventana del overlay (coordenadas de la ventana), síncrono para colocar widgets al cargar. */
+  getScreens: () => ipcRenderer.sendSync("overlay:get-screens"),
+
   /**
    * Opcional: aplicar un patch parcial al estado desde React
    * (usa ipcMain.handle('overlay:update-partial') en main.cjs).

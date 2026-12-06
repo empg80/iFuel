@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
-const { pickWindowBounds, shouldUseOverlay, pickDisplay, buildMainWindowOptions, applyOverlayBehavior, keepOnTop } =
+const { screenRects, pickWindowBounds, shouldUseOverlay, pickDisplay, buildMainWindowOptions, applyOverlayBehavior, keepOnTop } =
   createRequire(import.meta.url)("../electron/overlayWindow.cjs");
 
 const bounds = { x: 1920, y: 0, width: 2560, height: 1440 };
@@ -154,4 +154,18 @@ test("con un solo monitor, 'todas las pantallas' no cambia nada", () => {
 test("monitores de distinta altura: el rectángulo los contiene", () => {
   const scr = mk([D(1, 0, 0, 1920, 1080), D(2, 1920, -200, 1280, 1280)]);
   assert.deepEqual(ow.unionBounds(scr.getAllDisplays()), { x: 0, y: -200, width: 3200, height: 1280 });
+});
+
+test("screenRects: monitores en coordenadas de la ventana, con zonas muertas fuera", () => {
+  const displays = [
+    { id: 1, bounds: { x: 0, y: 0, width: 2576, height: 727 } },
+    { id: 2, bounds: { x: 1008, y: -400, width: 642, height: 400 } },
+  ];
+  const screen = { getAllDisplays: () => displays, getPrimaryDisplay: () => displays[0] };
+  const r = screenRects(screen, { overlayAllDisplays: true, overlayDisplayId: 1 });
+  assert.deepEqual(r, [
+    { x: 0, y: 400, width: 2576, height: 727, primary: true },
+    { x: 1008, y: 0, width: 642, height: 400, primary: false },
+  ]);
+  assert.deepEqual(screenRects(screen, { overlayAllDisplays: false, overlayDisplayId: 2 }), [{ x: 0, y: 0, width: 642, height: 400, primary: true }]);
 });

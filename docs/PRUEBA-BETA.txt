@@ -1,5 +1,8 @@
 iFUEL BETA - GUIA DE LA PRUEBA
 ==============================
+NOVEDAD BETA.75
+- Triple pantalla con monitores de distinta altura o posición (p. ej. uno pequeño encima): los widgets, el botón "iF" y "Restablecer posiciones" ya solo colocan cosas dentro de un monitor real; lo que caía en la zona vacía entre monitores pasa al monitor elegido (o al más cercano al arrastrar). Al cambiar de pantalla o activar/desactivar "Usar todas las pantallas" la página se recarga para recolocarlos.
+QUÉ MIRAR: con el monitor pequeño arriba y "Usar todas las pantallas", pulsa "Restablecer posiciones": todos los widgets deben quedar en tus monitores y poder moverse. Arrastra uno por la zona vacía: debe saltar al monitor más cercano.
 NOVEDAD BETA.74
 - Panel "iF": corregido el fallo por el que, tras marcar un widget, no se podía desmarcar con el siguiente clic (había que pulsar de nuevo el icono). Con el overlay bloqueado, cualquier botón o casilla del overlay responde ahora a clics seguidos.
 QUÉ MIRAR: con el overlay bloqueado, abre "iF" y marca/desmarca el mismo widget varias veces seguidas; igual con los botones de los widgets (margen de combustible +/-).

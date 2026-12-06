@@ -58,6 +58,7 @@ declare global {
     ): () => void;
     setMouseCapture?(capture: boolean): void;
     getState?(): Promise<IfuelOverlayState>;
+    getScreens?(): { x: number; y: number; width: number; height: number; primary?: boolean }[];
     updateState?(partial: Partial<IfuelOverlayState>): Promise<unknown>;
     getSpotterPhrases?(): Promise<unknown>;
     onSpotterPhrases?(callback: (phrases: unknown) => void): () => void;

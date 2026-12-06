@@ -478,6 +478,21 @@ async function stopTelemetryServerInElectron() {
   }
 }
 
+// Monitores reales de la ventana del overlay (síncrono: los widgets se colocan al cargar la página).
+let lastScreensSig = null;
+function screensSig() { return JSON.stringify(overlayWindow.screenRects(screen, overlayState)); }
+ipcMain.on("overlay:get-screens", (event) => {
+  if (!isTrustedSender(event)) { event.returnValue = []; return; }
+  lastScreensSig = screensSig();
+  event.returnValue = overlayWindow.screenRects(screen, overlayState);
+});
+/** Si cambió la disposición de monitores del overlay, recarga la página para recolocar los widgets dentro de ellos. */
+function reloadIfScreensChanged() {
+  if (!mainWindow || mainWindow.isDestroyed() || !windowIsOverlay) return;
+  const sig = screensSig();
+  if (lastScreensSig !== null && sig !== lastScreensSig) { lastScreensSig = sig; mainWindow.webContents.reload(); }
+}
+
 // (opcional/futuro) IPC seguro para leer/actualizar estado desde el renderer
 // Overlay bloqueado = click-through; el renderer avisa cuando el ratón está sobre un botón para dejarlo pulsar.
 onTrusted("overlay:mouse-capture", (event, capture) => {
@@ -848,6 +863,7 @@ function buildLegacyMenuTemplate() {
               overlayState.overlayDisplayBounds = { x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height };
               saveOverlayState();
               sendOverlayState();
+              reloadIfScreensChanged();
             },
           })).concat(screen.getAllDisplays().length > 1 ? [
             { type: "separator" },
@@ -855,7 +871,7 @@ function buildLegacyMenuTemplate() {
               label: "Usar todas las pantallas a la vez (triple pantalla)",
               type: "checkbox",
               checked: !!overlayState.overlayAllDisplays,
-              click: (item) => { overlayState.overlayAllDisplays = item.checked; saveOverlayState(); sendOverlayState(); },
+              click: (item) => { overlayState.overlayAllDisplays = item.checked; saveOverlayState(); sendOverlayState(); reloadIfScreensChanged(); },
             },
           ] : []),
         },
@@ -1738,6 +1754,7 @@ if (!gotSingleInstanceLock) {
     for (const event of ["display-added", "display-removed", "display-metrics-changed"]) {
       screen.on(event, () => {
         syncWindowMode();
+        reloadIfScreensChanged();
         createMenu();
         refreshTray();
       });
