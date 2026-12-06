@@ -454,3 +454,7 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 
 ## beta.76
 - Controles (bloquear, pitboard) y SERVER ON en la esquina del monitor elegido (`primaryScreen`); casilla "Triple pantalla" en el panel iF (displayCount en el estado; recarga al cambiar la disposición desde sendOverlayState). Pendiente de validar por Kike.
+
+
+## beta.77
+- Revisión del informe de la beta.76: YAML de sesión con nombres raros (sessionYaml.mjs, respaldo con js-yaml y entrecomillado), histéresis sin-parada (wasNoStop), consumo no medido antes de la verde, pérdida de boxes persistida (trackHistory.pitLoss + pitLoss.seed), pitDecision más estable (margen 1.5 / 10 s), planificador con sessionTimeTotal, standings monoclase con vecinos siempre. Pendiente: bandera de escombros (0x40) casi cada vuelta es normal en iRacing, sin cambio. Pendiente de validar por Kike.

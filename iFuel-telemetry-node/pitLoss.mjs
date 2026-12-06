@@ -93,6 +93,13 @@ export function createPitLossTracker() {
       const fixedPart = Math.max(0, lastLoss - lastLiters / fuelRate);
       return fixedPart + Math.max(0, liters) / fuelRate;
     },
+    /** Semilla: pérdida guardada de una carrera anterior en este circuito y coche. No cuenta como parada medida. */
+    seed({ loss, liters, rate } = {}) {
+      if (lastLoss != null || stops > 0 || !(loss > 0) || loss > MAX_LOSS_SECONDS) return;
+      lastLoss = loss;
+      if (rate > 0 && rate <= MAX_FUEL_RATE && Number.isFinite(liters)) { fuelRate = rate; lastLiters = liters; }
+    },
+    get lastLiters() { return lastLiters; },
     get lastLoss() { return lastLoss; },
     get fuelRate() { return fuelRate; },
     get stops() { return stops; },

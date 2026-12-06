@@ -31,3 +31,12 @@ test("archivo corrupto no rompe", () => {
   fs.writeFileSync(f, "{nope");
   assert.equal(createTrackHistory(f).get("x"), null);
 });
+
+test("recordPitLoss guarda la última pérdida de parada del circuito+coche", async () => {
+  const { createTrackHistory } = await import("../trackHistory.mjs");
+  const h = createTrackHistory(null);
+  h.recordPitLoss("spielberg gp|bmwm8gte", { loss: 21.52, liters: 20.4, rate: 1.4321 });
+  assert.deepEqual(h.get("spielberg gp|bmwm8gte").pitLoss, { loss: 21.5, liters: 20.4, rate: 1.43 });
+  h.recordPitLoss("x|y", { loss: 500 }); // absurdo: se ignora
+  assert.equal(h.get("x|y"), null);
+});

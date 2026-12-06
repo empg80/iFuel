@@ -12,6 +12,7 @@
   "description": "",
   "dependencies": {
     "irsdk-node": "^4.4.0",
+    "js-yaml": "^4.1.0",
     "ws": "^8.19.0"
   },
   "private": true

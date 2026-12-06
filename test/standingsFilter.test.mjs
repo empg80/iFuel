@@ -85,3 +85,15 @@ test("fitStandings: 13 coches de una clase caben en 17 filas y se ven todos (bet
   assert.equal(groupedRowCount(fitStandings(rows, "12", 17)), 13);
   assert.ok(groupedRowCount(fitStandings(rows, "12", 8)) <= 8);
 });
+
+test("estando entre los 10 primeros también se ven los 3 de detrás (9.º de 30 -> hasta el 12.º)", () => {
+  const items = filterStandings(mk(30, () => 1), "9");
+  const nums = items.filter((x) => x.kind === "row").map((x) => Number(x.row.carNumber));
+  assert.deepEqual(nums, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.equal(items.at(-1).kind, "row"); // sin hueco intermedio: es contiguo
+});
+
+test("líder: se ven los 10 primeros y no se añade nada más", () => {
+  const nums = filterStandings(mk(30, () => 1), "1").filter((x) => x.kind === "row").map((x) => Number(x.row.carNumber));
+  assert.deepEqual(nums, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+});

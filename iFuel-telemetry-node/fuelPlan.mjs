@@ -84,7 +84,7 @@ export function finishInfo({ lapsRemain, timeRemain, lapTime, myPct, timeExpired
 }
 
 export function computeFuelPlan(i) {
-  const { fuelLevel, fuelPerLap, fuelCapacity, myLap, myPct, pitPct, safetyLaps, lapsRemain, timeRemain, lapTime, timeExpired, leader, finished } = i;
+  const { fuelLevel, fuelPerLap, fuelCapacity, myLap, myPct, pitPct, safetyLaps, lapsRemain, timeRemain, lapTime, timeExpired, leader, finished, wasNoStop = false } = i;
   const empty = { perLap: fuelPerLap ?? null, litersToAdd: null, status: "unknown", stops: null, stintLaps: [], window: null, remainingLaps: null };
   if (!(fuelPerLap > 0) || !(fuelCapacity > 0)) return empty;
 
@@ -119,8 +119,11 @@ export function computeFuelPlan(i) {
 
   // Si el combustible llega a meta y solo falta una parte pequeña del margen de seguridad, no merece la pena una
   // parada (~40 s). Se tolera como mucho la MITAD del margen elegido: la reserva real nunca baja de media reserva.
+  // Con histéresis: si ya estaba en "no-stop" se tolera el margen completo (si no, al estar justo en el umbral el plan
+  // saltaba entre "parada" y "sin parada" cada pocos segundos: 27 cambios seguidos tras la parada con 0,27 L de diferencia).
   const reachesFinish = remaining <= lapsOnFuel;
-  if (stops > 0 && reachesFinish && deficitLaps < safetyLaps / 2) {
+  const tolerance = wasNoStop ? safetyLaps : safetyLaps / 2;
+  if (stops > 0 && reachesFinish && deficitLaps < tolerance) {
     return { perLap: fuelPerLap, litersToAdd, status: "no-stop", stops: 0, stintLaps: [], window: { ...window, status: "no-stop" }, remainingLaps: remaining };
   }
 

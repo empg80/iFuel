@@ -8,8 +8,10 @@
 //     la decisión se bloquea (si dice BOX, se mantiene hasta que entres o pases de largo).
 
 const EMA_ALPHA = 0.2;
-const SWITCH_MARGIN = 1.0;
-const SWITCH_HOLD_MS = 6000;
+// Margen y espera mayores: en la carrera de prueba la vuelta recomendada cambiaba cada 1-2 minutos (14→22→18→24→13…)
+// por diferencias de 1 coche en el tráfico previsto a 10+ vueltas, algo que ni el modelo ni el piloto pueden distinguir.
+const SWITCH_MARGIN = 1.5;
+const SWITCH_HOLD_MS = 10000;
 const LOCK_LAPS = 0.2;
 
 export function createPitDecisionStabilizer() {

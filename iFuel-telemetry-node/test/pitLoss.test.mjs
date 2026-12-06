@@ -42,3 +42,13 @@ test("lecturas fuera del mundo (garaje, replay) no marcan la salida inicial como
   t.update({ onPitRoad: false, sessionTime: 60, lapDistPct: 0.075, baseLapTime: 100, inWorld: true });
   assert.equal(t.stops, 0);
 });
+
+test("seed: la pérdida guardada sirve de semilla pero no cuenta como parada medida", () => {
+  const t = createPitLossTracker();
+  t.seed({ loss: 21.5, liters: 20, rate: 1.4 });
+  assert.equal(t.lastLoss, 21.5);
+  assert.equal(t.stops, 0);
+  assert.ok(Math.abs(t.lossFor(10) - (21.5 - 20 / 1.4 + 10 / 1.4)) < 1e-9);
+  t.seed({ loss: 99 }); // ya hay valor: no se pisa
+  assert.equal(t.lastLoss, 21.5);
+});

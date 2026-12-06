@@ -43,6 +43,14 @@ export function createTrackHistory(file) {
       e.updated = Date.now();
       dirty = true;
     },
+    /** Última pérdida de parada medida (segundos), con los litros repostados y el ritmo de repostaje (L/s) de esa parada. */
+    recordPitLoss(key, { loss, liters, rate } = {}) {
+      if (!key || !(loss > 0) || !(loss <= 180)) return;
+      const e = entry(key);
+      e.pitLoss = { loss: +loss.toFixed(1), liters: Number.isFinite(liters) ? +liters.toFixed(1) : null, rate: rate > 0 ? +rate.toFixed(2) : null };
+      e.updated = Date.now();
+      dirty = true;
+    },
     save() {
       if (!dirty || !file) return;
       try {

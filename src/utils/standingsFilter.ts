@@ -31,10 +31,9 @@ export function filterStandings<T extends FilterableRow>(
   if (me) {
     const mine = byClass.get(me.classId) ?? [];
     const idx = mine.findIndex((r) => r.carNumber === me.carNumber);
-    if (idx >= topPerClass) {
-      for (let i = Math.max(0, idx - around); i <= Math.min(mine.length - 1, idx + around); i++) {
-        keep.add(mine[i].carNumber);
-      }
+    // Siempre los vecinos de delante y detrás, también si estás entre los primeros (antes, con el 9.º no se veía a nadie por detrás)
+    for (let i = Math.max(0, idx - around); i <= Math.min(mine.length - 1, idx + around); i++) {
+      keep.add(mine[i].carNumber);
     }
   }
 
@@ -95,9 +94,8 @@ export function groupStandings<T extends FilterableRow>(
     for (let i = 0; i < Math.min(topPerClass, list.length); i++) keep.add(i);
     if (me && me.classId === classId) {
       const idx = list.findIndex((r) => r.carNumber === me.carNumber);
-      if (idx >= topPerClass) {
-        for (let i = Math.max(0, idx - around); i <= Math.min(list.length - 1, idx + around); i++) keep.add(i);
-      }
+      // Siempre los vecinos de delante y detrás, también si estás entre los primeros
+      for (let i = Math.max(0, idx - around); i <= Math.min(list.length - 1, idx + around); i++) keep.add(i);
     }
     const items: GroupItem<T>[] = [];
     let hidden = 0;

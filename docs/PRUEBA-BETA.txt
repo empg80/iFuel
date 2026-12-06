@@ -1,5 +1,14 @@
 iFUEL BETA - GUIA DE LA PRUEBA
 ==============================
+NOVEDAD BETA.77 - REVISION DEL INFORME DE SESION
+- Standings con una sola clase: se ve siempre el líder, 3 por delante y 3 por detrás (hasta 10 filas); si vas entre los 10 primeros ya salen los que tienes detrás. Igual en Pitboard y layout libre.
+- Planificador: la duración de carrera usa la duración total de la sesión (45' ya no sale 41').
+- Datos de sesión: nombres con caracteres raros (p. ej. "? ??" o chino/japonés) rompían el YAML y dejaban sin circuito/coche/rivales; ahora se repara y se lee igual.
+- Plan de combustible: ya no salta entre "parada" y "sin parada" por centilitros (histéresis).
+- Consumo: no se mide durante la vuelta de formación ni antes de la bandera verde.
+- Pérdida en boxes: se guarda por circuito+coche y se usa como valor inicial la próxima vez (antes partía de un valor genérico).
+- Sugerencia de ventana de boxes: más estable (menos cambios de recomendación seguidos).
+QUÉ MIRAR: en carrera de una clase, standings con coches detrás aunque vayas 3.º-9.º; planificador con la duración correcta; el plan no parpadea a pocas vueltas del final; en la segunda sesión en el mismo circuito, la pérdida de boxes ya parte de tu medida anterior.
 NOVEDAD BETA.76
 - Triple pantalla: los botones de bloquear/desbloquear, pasar a Pitboard y el indicador "SERVER ON" ya van en la esquina del monitor elegido (antes quedaban en la esquina de la ventana, fuera de tus monitores).
 - El panel "iF" incluye ahora la casilla "Triple pantalla (todos los monitores)" (solo con más de un monitor): actívala o desactívala sin ir a la bandeja. La página se recarga al cambiarla.

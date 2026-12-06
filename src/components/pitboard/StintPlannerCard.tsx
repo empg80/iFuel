@@ -26,8 +26,12 @@ const load = (): Partial<Record<Key, number>> => {
 export const StintPlannerCard: React.FC<{ state: IfuelState | null }> = ({ state }) => {
   const [ov, setOv] = useState<Partial<Record<Key, number>>>(load);
   const t = state?.sessionTimeRemain;
+  const total = state?.sessionTimeTotal;
+  // Duración de la carrera = tiempo total de la sesión (45 min), no lo que queda ahora (en la salida marcaba 41 y bajaba)
+  const durationAuto = total != null && total > 600 && total < 90000 ? Math.round(total / 60)
+    : t != null && t > 600 && t < 90000 ? Math.round(t / 60) : 180;
   const auto: Record<Key, number | null> = {
-    durationMin: t != null && t > 600 && t < 90000 ? Math.round(t / 60) : 180,
+    durationMin: durationAuto,
     tankL: state?.fuelCapacity ?? state?.fuelMax ?? 60,
     lapS: state?.lapTime ?? (state?.myBestLapTime ? state.myBestLapTime * 1.01 : null),
     fuelPerLap: state?.fuelAvg ?? state?.trackHistory?.fuelPerLap ?? null,

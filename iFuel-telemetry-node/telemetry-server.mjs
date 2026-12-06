@@ -27,6 +27,7 @@ import { createTrackHistory, sessionKind, historyKey } from "./trackHistory.mjs"
 import { computePitHelper, parsePitLimitKph } from "./pitHelper.mjs";
 import { createWeatherTracker } from "./weather.mjs";
 import { createFuelModel } from "./fuelModel.mjs";
+import { readSessionData } from "./sessionYaml.mjs";
 import { createPitLossTracker } from "./pitLoss.mjs";
 import { createPitDecisionStabilizer } from "./pitDecision.mjs";
 import { computeFastTraffic } from "./fastTraffic.mjs";
@@ -284,12 +285,16 @@ function startTelemetryLoop(
   const weatherTracker = createWeatherTracker();
   const livePositions = createLivePositions();
   let histEntry = null; // histórico del circuito+coche actual (se envía al cliente)
+  let pitLossSeededKey = null; // circuito+coche cuya pérdida de parada guardada ya se usó como semilla
+  let pitLossStopsSaved = 0; // paradas medidas ya guardadas en el histórico
+  let lastPlanStatus = null; // estado del plan de combustible del tick anterior (histéresis de "sin parada")
   let histLapSeen = null; // última vuelta completada ya registrada en el histórico
   let histLapHadPit = false;
   let lastCarLeftRight = null; // último valor de CarLeftRight enviado al spotter
   const pitDecision = createPitDecisionStabilizer(); // evita que la recomendación de Pit Clear Air parpadee
   let leaderState = { finished: false, pct: null }; // el líder ya cruzó la meta tras agotarse el reloj
   let sessionCache = { version: -1, data: null };
+  let sessionFailedVersion = null; // versión del YAML que no se pudo leer: no se reintenta en cada tick (antes, ~4 errores/s)
   let noDataSince = null;
   let lastDataAt = 0; // último tick con datos válidos del sim (el muestreador de pedales no lee sin él)
   let checkingSim = false;
@@ -323,9 +328,11 @@ function startTelemetryLoop(
 
     // El YAML de sesion solo cambia cuando sube su version: no lo re-parseamos en cada tick
     const sessionVersion = sdk.getSessionVersionNum();
-    if (!sessionCache.data || sessionVersion !== sessionCache.version) {
-      const fresh = fixSessionNames(sdk.getSessionData());
-      if (fresh) sessionCache = { version: sessionVersion, data: fresh };
+    if ((!sessionCache.data || sessionVersion !== sessionCache.version) && sessionFailedVersion !== sessionVersion) {
+      const raw = readSessionData(sdk); // con respaldo si un nombre rompe el YAML
+      const fresh = fixSessionNames(raw);
+      if (fresh) { sessionCache = { version: sessionVersion, data: fresh }; sessionFailedVersion = null; }
+      else sessionFailedVersion = sessionVersion;
     }
     const session = sessionCache.data;
     diag.sdk = sdk;
@@ -399,7 +406,7 @@ const carIdxLapCompleted = telemetry.CarIdxLapCompleted?.value ?? [];
         pitLossTracker.reset();
         weatherTracker.reset();
         livePositions.reset(); resetExtraLapHold();
-        fuelModel.reset(); histLapSeen = null; histLapHadPit = false;
+        fuelModel.reset(); histLapSeen = null; histLapHadPit = false; lastPlanStatus = null; pitLossSeededKey = null; pitLossStopsSaved = 0;
         pitDecision.reset(); timeWasRunning = false; timeExpired = false; leaderState = { finished: false, pct: null };
         paceLaps.length = 0; paceLastLap = null;
         yellowTracker.reset();
@@ -1116,9 +1123,14 @@ standings.sort((a, b) => a.position - b.position);
 
     // Plan de combustible y de parada: una sola fórmula para el widget de combustible y el pit clear air.
     // Consumo: el del cliente (vueltas válidas) si lo hay; si no, el medido en pista desde media vuelta.
+    // En carrera no se mide antes de la bandera verde: la vuelta de formación es lenta y bajaba el consumo medido
+    // (1,67 L/v tras la primera vuelta frente a 2,17 reales), con lo que el plan de parada salía varias vueltas tarde.
+    const sessState = telemetry.SessionState?.value?.[0] ?? null;
+    const preGreenRace = sessState != null && sessState < 4 && /race/i.test(
+      (session?.SessionInfo?.Sessions ?? []).find((x) => x.SessionNum === telemetry.SessionNum?.value?.[0])?.SessionType ?? "");
     const measuredFuelPerLap = fuelModel.update({
       fuelLevel, lap: myLap, lapDistPct: myPct, onPitRoad: !!carIdxOnPitRoad[driverIdx],
-      inWorld: !telemetry.IsReplayPlaying?.value?.[0] && !telemetry.IsInGarage?.value?.[0] && (carIdxTrackSurface[driverIdx] ?? -1) >= 0,
+      inWorld: !preGreenRace && !telemetry.IsReplayPlaying?.value?.[0] && !telemetry.IsInGarage?.value?.[0] && (carIdxTrackSurface[driverIdx] ?? -1) >= 0,
     });
     ({ timeWasRunning, timeExpired } = updateTimeLatch(
       { timeWasRunning, timeExpired },
@@ -1153,6 +1165,20 @@ standings.sort((a, b) => a.position - b.position);
     }
     histEntry = history.get(histKey);
     const histFuel = histEntry?.fuelPerLap ?? null;
+    // Pérdida de parada por circuito y coche: la medida en una carrera sirve de semilla en la siguiente
+    // (hasta ahora siempre se partía de 32 s por defecto; en Red Bull Ring + BMW M8 GTE salieron 21,5 s reales).
+    if (histKey && !telemetry.IsReplayPlaying?.value?.[0]) {
+      if (pitLossTracker.stops > pitLossStopsSaved && pitLossTracker.lastLoss != null) {
+        pitLossStopsSaved = pitLossTracker.stops;
+        history.recordPitLoss(histKey, { loss: pitLossTracker.lastLoss, liters: pitLossTracker.lastLiters, rate: pitLossTracker.fuelRate });
+        history.save();
+        histEntry = history.get(histKey);
+      } else if (pitLossSeededKey !== histKey) {
+        pitLossSeededKey = histKey;
+        const pl = histEntry?.pitLoss;
+        if (pl && pitLossTracker.stops === 0) pitLossTracker.seed(pl);
+      }
+    }
     // Con menos de una vuelta medida (p. ej. vuelta de formación, a ritmo lento) el consumo medido engaña:
     // si hay histórico de este circuito y coche se usa ese hasta tener una vuelta completa.
     const useMeasured = measuredFuelPerLap != null && (fuelModel.lapsMeasured >= 1 || histFuel == null);
@@ -1166,6 +1192,7 @@ standings.sort((a, b) => a.position - b.position);
           pitPct: Number.isFinite(pitPct) ? pitPct : null,
           safetyLaps: pitStrategyParams.safetyLaps,
           lapsRemain: sessionLapsRemainEx, timeRemain: sessionTimeRemain, lapTime: baseLapTime, timeExpired, finished: iFinished,
+          wasNoStop: lastPlanStatus === "no-stop",
           leader: (() => {
             if (!leaderEntry || leaderEntry.idx === driverIdx || leaderState.finished) return null;
             const lc = cars.find((c) => c.idx === leaderEntry.idx);
@@ -1175,6 +1202,7 @@ standings.sort((a, b) => a.position - b.position);
         })
       : null;
     const windowInfo = plan?.window ?? null;
+    lastPlanStatus = plan?.status ?? null;
     {
       const lc = leaderEntry && leaderEntry.idx !== driverIdx ? cars.find((c) => c.idx === leaderEntry.idx) : null;
       const lt = lc ? (carIdxBestLapTime[lc.idx] > 0 ? carIdxBestLapTime[lc.idx] : carIdxLastLapTime[lc.idx]) : 0;
@@ -1233,12 +1261,12 @@ standings.sort((a, b) => a.position - b.position);
       // consumo aún poco fiable: medido sobre menos de una vuelta
       pitClearAir.fuelEstimateLow = fplSource === "measured" && fuelModel.lapsMeasured < 1;
       pitClearAir.pitLossSeconds = pitLossSeconds;
-      pitClearAir.pitLossMeasured = measuredPitLoss != null;
+      pitClearAir.pitLossMeasured = pitLossTracker.stops > 0;
       pitClearAir = pitDecision.stabilize(pitClearAir, { lapsToNextPit: passes[0].lapsToPit });
     } else if (windowInfo && windowInfo.status === "no-stop") {
       pitDecision.reset();
       pitClearAir = { suggestedLap: null, options: [], nowScore: null, nowNearest: null, windowStatus: "no-stop",
-        windowStartLap: null, windowEndLap: null, pitLossSeconds, pitLossMeasured: measuredPitLoss != null };
+        windowStartLap: null, windowEndLap: null, pitLossSeconds, pitLossMeasured: pitLossTracker.stops > 0 };
     } else if (
       pitStrategyParams.pitWindowStartLap != null &&
       pitStrategyParams.pitWindowEndLap != null &&
@@ -1262,7 +1290,7 @@ standings.sort((a, b) => a.position - b.position);
       pitClearAir.windowStartLap = pitStrategyParams.pitWindowStartLap;
       pitClearAir.windowEndLap = pitStrategyParams.pitWindowEndLap;
       pitClearAir.pitLossSeconds = pitLossSeconds;
-      pitClearAir.pitLossMeasured = measuredPitLoss != null;
+      pitClearAir.pitLossMeasured = pitLossTracker.stops > 0;
     }
 
 

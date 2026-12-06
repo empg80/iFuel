@@ -199,3 +199,16 @@ test("lapsToRun: la vuelta extra no oscila cuando líder y yo cruzamos meta casi
   assert.equal(at(0.56), a + 1); // vuelve a estar dentro del margen: se mantiene
   resetExtraLapHold();
 });
+
+test("sin parada: histéresis, no salta entre parada y sin parada por unos centilitros", () => {
+  // llegas a meta con 0,12 vueltas de déficit sobre el margen de 0,2: entra en "sin parada" con <0,1 y no vuelve con <0,2
+  const base = { fuelCapacity: 46, fuelPerLap: 2.19, myLap: 22, myPct: 0.3, pitPct: 0.04, safetyLaps: 0.2, lapsRemain: 32767, timeRemain: 720, lapTime: 88 };
+  const rem = computeFuelPlan({ ...base, fuelLevel: 99 }).remainingLaps; // vueltas que quedan (sin límite de combustible)
+  const fuel = (rem + 0.2 - 0.12) * 2.19; // déficit 0,12 vueltas respecto al margen
+  const fresh = computeFuelPlan({ ...base, fuelLevel: fuel });
+  assert.equal(fresh.status, "window", "partiendo de parada, 0,12 > 0,1: sigue pidiendo parada");
+  const latched = computeFuelPlan({ ...base, fuelLevel: fuel, wasNoStop: true });
+  assert.equal(latched.status, "no-stop", "venía de sin parada: se mantiene");
+  const big = computeFuelPlan({ ...base, fuelLevel: (rem + 0.2 - 0.3) * 2.19, wasNoStop: true });
+  assert.equal(big.status, "window", "con un déficit claro (>0,2) sí vuelve a pedir parada");
+});
