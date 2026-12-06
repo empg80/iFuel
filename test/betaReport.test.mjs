@@ -90,3 +90,14 @@ test("listReports y pickReportsToDelete: todos, conservar N, antiguos y protegid
   assert.deepEqual(pickReportsToDelete(files, { olderThanDays: 30, now, protect }).map((f) => f.name), ["c.zip", "d.zip"]);
   assert.deepEqual(listReports(path.join(dir, "no-existe")), []);
 });
+
+test("createZip: lo ya comprimido (.gz) se guarda sin recomprimir y el texto sí se comprime", () => {
+  const gz = zlib.gzipSync(Buffer.alloc(50000, "abc"));
+  const zip = createZip([{ name: "diag/a.jsonl.gz", data: gz }, { name: "log.txt", data: Buffer.alloc(50000, "x") }]);
+  const f = path.join(os.tmpdir(), `ifuel-store-${Date.now()}.zip`);
+  fs.writeFileSync(f, zip);
+  const out = execFileSync("python3", ["-c", "import zipfile,sys;z=zipfile.ZipFile(sys.argv[1]);print(z.testzip());print(' '.join(f'{i.filename}:{i.compress_type}' for i in z.infolist()))", f]).toString().trim().split("\n");
+  assert.equal(out[0], "None");
+  assert.match(out[1], /a\.jsonl\.gz:0/);
+  assert.match(out[1], /log\.txt:8/);
+});

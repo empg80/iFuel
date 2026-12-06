@@ -40,3 +40,18 @@ test("recordPitLoss guarda la última pérdida de parada del circuito+coche", as
   h.recordPitLoss("x|y", { loss: 500 }); // absurdo: se ignora
   assert.equal(h.get("x|y"), null);
 });
+
+test("historial: escritura atómica y un archivo dañado se aparta en vez de perderse", async () => {
+  const fs = await import("node:fs"); const os = await import("node:os"); const path = await import("node:path");
+  const { createTrackHistory } = await import("../trackHistory.mjs");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ifuel-th-"));
+  const file = path.join(dir, "trackHistory.json");
+  fs.writeFileSync(file, "{ esto no es json");
+  const h = createTrackHistory(file);
+  assert.equal(h.get("a|b"), null);
+  assert.equal(fs.existsSync(`${file}.corrupto`), true, "el dañado se conserva aparte");
+  h.recordPitLoss("a|b", { loss: 20, liters: 10, rate: 1.4 });
+  h.save();
+  assert.equal(fs.existsSync(`${file}.tmp`), false, "no queda el temporal");
+  assert.equal(JSON.parse(fs.readFileSync(file, "utf8"))["a|b"].pitLoss.loss, 20);
+});

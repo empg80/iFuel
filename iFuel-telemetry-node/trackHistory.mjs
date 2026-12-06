@@ -13,6 +13,8 @@ export function createTrackHistory(file) {
   try {
     if (file && fs.existsSync(file)) data = JSON.parse(fs.readFileSync(file, "utf8")) ?? {};
   } catch {
+    // archivo ilegible: se aparta (no se pierde) y se empieza limpio
+    try { if (file) fs.renameSync(file, `${file}.corrupto`); } catch { /* ignorar */ }
     data = {};
   }
   let dirty = false;
@@ -59,7 +61,10 @@ export function createTrackHistory(file) {
           keys.sort((a, b) => (data[a].updated ?? 0) - (data[b].updated ?? 0));
           for (const k of keys.slice(0, keys.length - MAX_ENTRIES)) delete data[k];
         }
-        fs.writeFileSync(file, JSON.stringify(data, null, 1), "utf8");
+        // escritura atómica: un corte a mitad no deja el historial (mejores vueltas, consumos) corrupto
+        const tmp = `${file}.tmp`;
+        fs.writeFileSync(tmp, JSON.stringify(data, null, 1), "utf8");
+        fs.renameSync(tmp, file);
         dirty = false;
       } catch (e) {
         console.error("Error guardando trackHistory:", e);

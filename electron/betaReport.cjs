@@ -35,8 +35,10 @@ function createZip(entries) {
   for (const e of entries) {
     const name = Buffer.from(e.name.replace(/\\/g, "/"), "utf8");
     const raw = Buffer.isBuffer(e.data) ? e.data : Buffer.from(e.data);
-    const deflated = zlib.deflateRawSync(raw, { level: 6 });
-    const useDeflate = deflated.length < raw.length;
+    // Lo ya comprimido (.gz, .zip, imágenes) se guarda tal cual: recomprimir 20 MB bloqueaba el proceso principal ~0,5 s cada autoguardado
+    const already = /\.(gz|zip|png|jpe?g)$/i.test(e.name);
+    const deflated = already ? raw : zlib.deflateRawSync(raw, { level: 6 });
+    const useDeflate = !already && deflated.length < raw.length;
     const body = useDeflate ? deflated : raw;
     const method = useDeflate ? 8 : 0;
     const { time, date } = dosDateTime(e.date ?? new Date());

@@ -113,6 +113,17 @@ function hardenWebContents(win) {
   win.webContents.on("will-navigate", block);
   win.webContents.on("will-redirect", block);
   win.webContents.on("will-attach-webview", (event) => event.preventDefault());
+  // Si el renderizador se cae (memoria, GPU), el overlay se quedaría en blanco en plena carrera: se recarga (máx. 3 veces por minuto)
+  let reloads = [];
+  win.webContents.on("render-process-gone", (_event, details) => {
+    console.error("[iFuel] Proceso de render caído:", details?.reason, details?.exitCode);
+    if (details?.reason === "clean-exit" || details?.reason === "killed") return;
+    const now = Date.now();
+    reloads = reloads.filter((t) => now - t < 60_000);
+    if (reloads.length >= 3) return;
+    reloads.push(now);
+    setTimeout(() => { try { if (!win.isDestroyed()) win.webContents.reload(); } catch { /* ventana cerrada */ } }, 500);
+  });
 }
 
 // Solo las páginas de la propia app pueden llamar al IPC (defensa en profundidad: la navegación ya está limitada)

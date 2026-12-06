@@ -475,3 +475,10 @@ Todo el roadmap entra antes de la release y no se añade nada nuevo hasta termin
 - `src/utils/irating.ts` (con test): SOF por clase (-B·ln(media 2^(-iR/1600)), B=1600/ln2) y variación estimada de iRating por coche (probabilidades por pares, reparto 200/N, suma cero por clase). Es una ESTIMACIÓN con la clasificación actual: iRacing no publica la fórmula y aquí no hay ajuste por abandonos.
 - Standings (libre, pitboard y OBS): SOF en la cabecera (clase única, junto a DRIVER) o en la banda de cada clase (multiclase); junto al iRating de cada piloto, +N en verde / -N en rojo solo con la carrera en marcha (`raceRunning`). El SOF se ve en cualquier sesión de carrera (también en la parrilla).
 - Columna iR más ancha en las plantillas de rejilla (overlay-theme.css y pitboard.css). Pendiente de validar en carrera real: comparar el SOF con el que muestra iRacing y el +/- con el resultado final.
+
+
+## v0.1.2 (6-dic): revisión final de seguridad, rendimiento y robustez
+- Seguridad: sin cambios necesarios. Verificado: sandbox + contextIsolation + sin nodeIntegration, IPC solo desde páginas de la app, navegación y ventanas bloqueadas, WS solo en 127.0.0.1 con filtro de Origin y mensajes de máx. 16 KB validados, js-yaml 4 (carga segura), borrado de informes limitado a *.zip de su carpeta. `npm audit --omit=dev`: 0 vulnerabilidades en la app y en el servidor. Electron 45.5.0 -> 45.6.1 (parche).
+- Rendimiento: el autoguardado/informe recomprimía el .gz de la grabación (20 MB, ~0,5 s bloqueando el proceso principal cada 3 min); ahora lo guarda sin recomprimir (~45 ms de CRC).
+- Robustez: si el proceso de render se cae, la ventana se recarga sola (máx. 3 veces por minuto) en lugar de quedar en blanco en carrera; `trackHistory.json` se escribe de forma atómica y, si estuviera dañado, se aparta como `.corrupto` en vez de pisarse.
+- Observaciones sin cambio: payload ~14 KB a ~4 Hz por cliente (standings ~10 KB; suficiente en localhost); la grabación se corta a los 400 MB sin comprimir (~2 h): una carrera más larga pierde la cola en el informe; avisos de lint nuevos de react-hooks v7 (refs en render, Date.now) sin impacto funcional.
