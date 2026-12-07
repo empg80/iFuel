@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { IbtAnalysis, IbtOther, IbtProfileLap } from "../../types/ibt";
 import { lapStr } from "./fmt";
+import { lapAdvice } from "../../utils/lapAdvice";
 
 type FileItem = { path: string; name: string; size: number; mtimeMs: number };
 
@@ -24,13 +25,16 @@ function path(vals: number[], w: number, h: number, min: number, max: number): s
 const Chart: React.FC<{
   title: string; h?: number; min: number; max: number; unit?: string; zero?: boolean;
   series: { vals: number[]; cls: string }[]; marks: { x: number; label: string }[]; lengthM: number;
-}> = ({ title, h = 110, min, max, unit, zero, series, marks, lengthM }) => {
+  /** tramos de pista resaltados (zona de curva donde pierdes o ganas) */
+  bands?: { from: number; to: number; cls: string }[];
+}> = ({ title, h = 110, min, max, unit, zero, series, marks, lengthM, bands }) => {
   const W = 1000;
   const zy = h - ((0 - min) / (max - min)) * h;
   return (
     <div className="pb-an__chart">
       <span className="pb-lbl">{title}{unit ? ` (${unit})` : ""}</span>
       <svg viewBox={`0 0 ${W} ${h}`} preserveAspectRatio="none" role="img" aria-label={title}>
+        {(bands ?? []).map((b, i) => <rect key={i} x={(b.from / lengthM) * W} width={Math.max(2, ((b.to - b.from) / lengthM) * W)} y={0} height={h} className={`pb-an__band ${b.cls}`} />)}
         {marks.map((m) => <line key={m.label} x1={(m.x / lengthM) * W} x2={(m.x / lengthM) * W} y1={0} y2={h} className="pb-an__mark" />)}
         {zero && <line x1={0} x2={W} y1={zy} y2={zy} className="pb-an__zero" />}
         {series.map((s, i) => <path key={i} d={path(s.vals, W, h, min, max)} className={`pb-an__line ${s.cls}`} fill="none" />)}
@@ -139,6 +143,7 @@ export const AnalysisView: React.FC = () => {
 
   const ref = rep?.profile?.laps.find((l) => l.lap === rep.reference?.lap) ?? null;
   const cur: IbtProfileLap | null = rep?.profile?.laps.find((l) => l.lap === lapSel) ?? null;
+  const adv = useMemo(() => (rep?.corners && lapSel != null && !fastOnly ? lapAdvice(rep.corners, lapSel) : null), [rep, lapSel, fastOnly]);
   const marks = useMemo(() => (rep?.corners ?? []).map((c) => ({ x: c.apexM, label: `T${c.id}` })), [rep]);
 
   if (!available) return <div className="pb-an"><div className="pb-an__note">El análisis de .ibt solo está disponible en la app de escritorio.</div></div>;
@@ -273,24 +278,54 @@ export const AnalysisView: React.FC = () => {
                     ];
                     const deltas = [...(show ? [{ vals: show.delta, cls: "cur" }] : []), ...(oth?.delta ? [{ vals: oth.delta, cls: "oth" }] : [])];
                     const all = deltas.flatMap((d) => d.vals);
+                    const zone = (id: number) => rep.corners?.find((c) => c.id === id);
+                    const bands = show && adv ? [...adv.losses.map((a) => ({ id: a.id, cls: "loss" })), ...adv.gains.map((a) => ({ id: a.id, cls: "gain" }))].flatMap((b) => { const c = zone(b.id); return c ? [{ from: c.zoneStartM, to: c.zoneEndM, cls: b.cls }] : []; }) : [];
                     const vmax = Math.ceil(Math.max(...ref.speed, ...(show?.speed ?? []), ...(oth?.speed ?? [])) / 20) * 20;
                     return (
                       <>
                         <Chart title="Velocidad" unit="km/h" min={0} max={vmax} series={ser("speed")} marks={marks} lengthM={rep.meta.trackLengthM} />
                         <Chart title="Freno" min={0} max={1} h={70} series={ser("brake")} marks={marks} lengthM={rep.meta.trackLengthM} />
                         <Chart title="Acelerador" min={0} max={1} h={70} series={ser("throttle")} marks={marks} lengthM={rep.meta.trackLengthM} />
-                        {deltas.length > 0 && <Chart title={`Tiempo perdido acumulado${show ? ` V${show.lap}` : ""}${show && oth ? " y" : ""}${oth ? " otro piloto" : ""} vs tu mejor`} unit="s" zero min={Math.min(-0.2, ...all)} max={Math.max(0.2, ...all)} series={deltas} marks={marks} lengthM={rep.meta.trackLengthM} />}
+                        {deltas.length > 0 && <Chart title={`Tiempo perdido acumulado${show ? ` V${show.lap}` : ""}${show && oth ? " y" : ""}${oth ? " otro piloto" : ""} vs tu mejor`} unit="s" zero min={Math.min(-0.2, ...all)} max={Math.max(0.2, ...all)} series={deltas} marks={marks} lengthM={rep.meta.trackLengthM} bands={bands} />}
                       </>
                     );
                   })()}
                   <div className="pb-an__marks">{marks.map((m) => <span key={m.label} style={{ left: `${(m.x / rep.meta.trackLengthM) * 100}%` }}>{m.label}</span>)}</div>
                 </>
               )}
+              {!fastOnly && cur && adv && ref && (() => {
+                const t = rep.laps.find((l) => l.n === cur.lap)?.timeS;
+                const dLap = t != null && rep.reference ? t - rep.reference.timeS : cur.delta[cur.delta.length - 1] ?? null;
+                const rest = dLap != null ? dLap - adv.cornerLossS : null;
+                const tone = (v: number | null) => (v == null ? "" : v > 0.02 ? "pb-bad" : v < -0.02 ? "pb-good" : "");
+                return (
+                  <div className="pb-an__cmp">
+                    <span className="pb-lbl pb-an__h">V{cur.lap} frente a tu mejor (V{ref.lap}) · dónde se va el tiempo</span>
+                    <div className="pb-an__kpis">
+                      <div><span className="pb-lbl">Δ vuelta</span><b className={`pb-num ${tone(dLap)}`}>{sgn(dLap, 3)} s</b></div>
+                      <div><span className="pb-lbl">En curvas</span><b className={`pb-num ${tone(adv.cornerLossS)}`}>{sgn(adv.cornerLossS, 3)} s</b></div>
+                      <div><span className="pb-lbl">Rectas y resto</span><b className={`pb-num ${tone(rest)}`}>{sgn(rest, 3)} s</b></div>
+                    </div>
+                    {adv.losses.length === 0 && <p className="pb-an__okline">No hay ninguna curva con pérdida clara (≥ 0,03 s) en esta vuelta{rest != null && rest > 0.05 ? ": el tiempo se va en rectas y transiciones (tráfico, rebufo o línea general)" : ""}.</p>}
+                    <div className="pb-an__loss">
+                      {adv.losses.slice(0, 6).map((a) => (
+                        <div key={a.id} className={hot === a.id ? "is-hot" : ""} onMouseEnter={() => setHot(a.id)} onMouseLeave={() => setHot(null)}>
+                          <b>T{a.id}</b> <small>{a.apexM} m</small> <em>{sgn(a.lossS, 3)} s</em>
+                          {a.lossS > 2 && <p className="pb-an__inc">Error o incidente (más de 2 s perdidos)</p>}
+                          {a.tips.map((tp, k) => <p key={k}>{tp}</p>)}
+                        </div>
+                      ))}
+                    </div>
+                    {adv.gains.length > 0 && <p className="pb-an__okline pb-good">Mejor que tu referencia en {adv.gains.slice(0, 4).map((g) => `T${g.id} (${sgn(g.lossS, 3)} s)`).join(" · ")}: repite esa forma de hacerlo.</p>}
+                  </div>
+                );
+              })()}
+
               {rep.corners && rep.corners.length > 0 && (
                 <>
                   <span className="pb-lbl pb-an__h">Curvas (referencia = tu mejor vuelta)</span>
                   <table className="pb-an__tbl">
-                    <thead><tr><th>Curva</th><th>m</th><th>Mín km/h</th><th>Frena en</th><th>Freno máx</th><th>Gas tras vértice</th>{!fastOnly && <><th>Pérdida media</th><th>Potencial</th><th>σ mín km/h</th></>}{oth && <><th>Otro: mín</th><th>Otro: frena en</th><th>Otro vs tú</th></>}</tr></thead>
+                    <thead><tr><th>Curva</th><th>m</th><th>Mín km/h</th><th>Frena en</th><th>Freno máx</th><th>Gas tras vértice</th>{!fastOnly && cur && <th>V{cur.lap} Δ</th>}{!fastOnly && <><th>Pérdida media</th><th>Potencial</th><th>σ mín km/h</th></>}{oth && <><th>Otro: mín</th><th>Otro: frena en</th><th>Otro vs tú</th></>}</tr></thead>
                     <tbody>
                       {rep.corners.map((c) => (
                         <tr key={c.id} className={hot === c.id ? "is-now" : ""} onMouseEnter={() => setHot(c.id)} onMouseLeave={() => setHot(null)}>
@@ -298,7 +333,7 @@ export const AnalysisView: React.FC = () => {
                           <td>{c.ref.brakeStartM != null ? `${Math.round(c.ref.brakeStartM)} m` : "sin freno"}</td>
                           <td>{c.ref.peakBrake != null ? `${Math.round(c.ref.peakBrake * 100)} %` : "–"}</td>
                           <td>{c.ref.throttleAfterApexM != null ? `+${Math.round(c.ref.throttleAfterApexM)} m` : "–"}</td>
-                          {!fastOnly && <><td>{sgn(c.lossAvgS, 3)}</td><td>{c.potentialS != null ? `−${c.potentialS.toFixed(3)} (V${c.bestZoneLap})` : "–"}</td><td>{c.stats.minKphStd != null ? c.stats.minKphStd.toFixed(1) : "–"}</td></>}
+                          {!fastOnly && cur && (() => { const v = c.rows.find((r) => r.lap === cur.lap)?.loss; return <td className={v == null ? "" : v > 0.03 ? "pb-bad" : v < -0.03 ? "pb-good" : ""}>{sgn(v, 3)}</td>; })()}{!fastOnly && <><td>{sgn(c.lossAvgS, 3)}</td><td>{c.potentialS != null ? `−${c.potentialS.toFixed(3)} (V${c.bestZoneLap})` : "–"}</td><td>{c.stats.minKphStd != null ? c.stats.minKphStd.toFixed(1) : "–"}</td></>}
                           {oth && (() => { const o = oth.rows?.find((x) => x.id === c.id); return o ? <><td>{o.minKph.toFixed(0)}</td><td>{o.brakeStartM != null ? `${Math.round(o.brakeStartM)} m` : "sin freno"}</td><td className={o.lossS > 0.005 ? "pb-bad" : o.lossS < -0.005 ? "pb-good" : ""}>{sgn(o.lossS, 3)}</td></> : <><td>–</td><td>–</td><td>–</td></>; })()}
                         </tr>
                       ))}
