@@ -122,7 +122,7 @@ function Scene({ scene }: { scene: string }) {
       bestLapTime: 232 + i * 0.4, gapToLeader: i * 2.37, lapsDown: 0, stintLapCount: 5, lastPitDurationSeconds: null, pitStops: 0, inPit: i === 3, carModel: "GTP", iRating: 2500 + i * 90, tire: i % 5 === 4 ? 1 : 0, tireName: i % 5 === 4 ? "Wet" : i % 2 ? "Medium" : "Hard", incidents: i % 5, penalty: i === 6 ? "black" : i === 8 ? "repair" : null,
     }));
     const state = {
-      fuel: 18.4, fuelMax: 52, fuelCapacity: 52, lapNumber: 12, lapTime: 107.52, fuelLast: 2.78, fuelAvg: 2.78, fuelAvg2: 2.8, fuelAvg5: 2.78, fuelAvg10: 2.77,
+      fuel: 18.4, fuelMax: 52, fuelCapacity: 52, lapNumber: 12, lapTime: 107.52, fuelLast: 2.86, fuelAvg: 2.78, fuelAvg2: 2.8, fuelAvg5: 2.78, fuelAvg10: 2.77,
       estLaps: 6.6, estRefuel: 27.5, fuelTime: "11:50", sessionLapsRemainEx: 16, sessionTimeRemain: 1800, airTemp: 24, trackTemp: 31,
       earliestPitLap: 16, totalStops: 1, stintLaps: [16, 12], lapHistoryLast5: hist(2.78, 5), lapHistoryLast30: hist(2.78, 12),
       relativeAhead: ahead, relativeBehind: behind, relativeMyPosition: 4, myBestLapTime: 106.91,

@@ -3,7 +3,9 @@ import type { IfuelState } from "../../useIfuelWebSocket";
 import { pitCall } from "../../utils/pitCall";
 import { useSafetyLaps, setSafetyLaps } from "../../utils/safetyMargin";
 import { FuelSavingLine } from "../FuelSavingLine";
+import { planDelta } from "../../utils/planDelta";
 
+const f2s = (v: number, d = 2) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(d).replace(".", ",")}`;
 const f1 = (v: number | null | undefined, d = 1) => (v == null || !Number.isFinite(v) ? "–" : v.toFixed(d));
 
 /** Plan de parada: qué hacer ahora, combustible, línea de carrera, cuándo parar y paradas previstas. */
@@ -19,7 +21,9 @@ export const PitPlanCard: React.FC<{ state: IfuelState | null }> = ({ state }) =
   const ratio = cap > 0 && state ? Math.min(1, Math.max(0, state.fuel / cap)) : 0;
   const winS = plan?.windowStartLap ?? null;
   const winE = plan?.windowEndLap ?? null;
-  const pct = (l: number) => (total ? Math.min(100, Math.max(0, ((l - lap) / (total - lap)) * 100)) : 0);
+  // Escala de toda la carrera (V1 → meta): la barra muestra lo recorrido y lo que queda
+  const pct = (l: number) => (total ? Math.min(100, Math.max(0, (l / total) * 100)) : 0);
+  const meta = total ? Math.max(lap, Math.ceil(total) - 1) : null;
   const stops = plan?.stintLaps ?? [];
   const lastStop = stops.length ? stops[stops.length - 1] : null;
   const loss = state?.pitClearAir?.pitLossSeconds ?? null;
@@ -29,6 +33,7 @@ export const PitPlanCard: React.FC<{ state: IfuelState | null }> = ({ state }) =
   const rf = state?.raceFinish ?? null;
   const rfClass = rf && !rf.sameClass ? state?.classNames?.[rf.leaderClassId] ?? "otra clase" : null;
   const rivals = state?.rivalPits?.inWindow ?? [];
+  const delta = planDelta(lap, state?.fuel ?? null, perLap, state?.fuelLast ?? null);
   const toFinish = remaining != null && perLap ? remaining * perLap : null;
 
   return (
@@ -49,13 +54,38 @@ export const PitPlanCard: React.FC<{ state: IfuelState | null }> = ({ state }) =
       </div>
       <div className="pb-plan__tank"><i style={{ width: `${ratio * 100}%` }} /></div>
 
-      <span className="pb-lbl pb-plan__h">Plan de carrera{plan?.stops != null ? ` · ${plan.stops} ${plan.stops === 1 ? "parada" : "paradas"}` : ""}</span>
+      <div className="pb-plan__head">
+        <span className="pb-lbl">Plan de carrera{plan?.stops != null ? ` · ${plan.stops} ${plan.stops === 1 ? "parada" : "paradas"}` : ""}</span>
+        <span className="pb-plan__prog">V{lap || "–"}{meta ? <small> / V{meta}</small> : null}</span>
+      </div>
       <div className="pb-plan__line">
+        {total && <div className="pb-plan__done" style={{ width: `${pct(lap)}%` }} />}
         {total && winS != null && winE != null && <div className="pb-plan__win" style={{ left: `${pct(winS)}%`, width: `${Math.max(2, pct(winE) - pct(winS))}%` }} />}
         {total && stops.map((s) => <i key={s} className="pb-plan__stop" style={{ left: `${pct(s)}%` }} />)}
-        <i className="pb-plan__now" />
+        {total && <i className="pb-plan__now" style={{ left: `${pct(lap)}%` }} />}
+        {total && <i className="pb-plan__flag" />}
       </div>
-      <div className="pb-plan__axis"><span>V{lap || "–"} ahora</span><span>{winS != null && winE != null ? `Ventana V${winS}–V${winE}` : ""}</span><span>{total ? `V${Math.max(lap, Math.ceil(total) - 1)} meta` : ""}</span></div>
+      {total && delta && (
+        <div className="pb-plan__reach" title="Hasta qué vuelta llega el depósito actual">
+          <i className="pb-plan__reach-plan" style={{ left: `${pct(delta.reachPlan)}%` }} />
+          <i className={`pb-plan__reach-real is-${delta.tone}`} style={{ left: `${pct(delta.reachReal)}%` }} />
+        </div>
+      )}
+      <div className="pb-plan__ticks">
+        {total && winS != null && winE != null && <span className="is-win" style={{ left: `${(pct(winS) + pct(winE)) / 2}%` }}>Ventana V{winS}–V{winE}</span>}
+        {total && stops.map((s, i) => (i === 0 || pct(s) - pct(stops[i - 1]) > 9) && (winS == null || winE == null || Math.abs(pct(s) - (pct(winS) + pct(winE)) / 2) > 12)
+          ? <span key={s} style={{ left: `${pct(s)}%` }}>P{i + 1} · V{s}</span> : null)}
+        <span className="is-end">{meta ? `Meta V${meta}` : ""}</span>
+      </div>
+      {delta ? (
+        <div className={`pb-plan__delta is-${delta.tone}`}>
+          <span className="pb-lbl">Δ consumo vs plan <small className="pb-plan__legend">□ plan · ■ real</small></span>
+          <b className="pb-num">{f2s(delta.burnDelta)} L/v</b>
+          <span>{Math.abs(delta.lapsDelta) < 0.05 ? "autonomía como en el plan" : `${f2s(delta.lapsDelta, 1)} v de autonomía`}</span>
+        </div>
+      ) : (
+        <div className="pb-plan__delta"><span className="pb-lbl">Δ consumo vs plan</span><span>necesita una vuelta completa</span></div>
+      )}
 
       <FuelSavingLine saving={plan?.saving} />
 

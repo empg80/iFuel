@@ -53,11 +53,28 @@
 .pb-plan__tank { height: 8px; border-radius: 4px; background: #1b2330; margin-top: 8px; overflow: hidden; }
 .pb-plan__tank i { display: block; height: 100%; background: var(--pb-good); }
 .pb-plan__h { margin-top: 10px; }
-.pb-plan__line { position: relative; height: 26px; border-radius: 6px; background: #1b2330; margin-top: 4px; }
-.pb-plan__win { position: absolute; top: 0; bottom: 0; border: 2px solid var(--pb-good); background: rgba(95,211,154,.18); border-radius: 4px; box-sizing: border-box; }
-.pb-plan__stop { position: absolute; top: -3px; bottom: -3px; width: 3px; background: var(--pb-warn); }
-.pb-plan__now { position: absolute; left: 0; top: -3px; bottom: -3px; width: 3px; background: var(--pb-me); }
-.pb-plan__axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--pb-text-2); margin-top: 2px; }
+.pb-plan__head { display: flex; align-items: baseline; justify-content: space-between; margin-top: 10px; }
+.pb-plan__prog { font-size: 20px; font-weight: 800; color: var(--pb-me); font-variant-numeric: tabular-nums; } .pb-plan__prog small { font-size: 13px; font-weight: 600; color: var(--pb-text-2); }
+.pb-plan__line { position: relative; height: 30px; border-radius: 8px; background: #1b2330; margin-top: 6px; overflow: visible; }
+.pb-plan__done { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px 0 0 8px; background: linear-gradient(90deg, rgba(77,163,255,.10), rgba(77,163,255,.32)); }
+.pb-plan__win { position: absolute; top: 0; bottom: 0; border: 2px solid var(--pb-good); background: rgba(95,211,154,.18); border-radius: 6px; box-sizing: border-box; }
+.pb-plan__stop { position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--pb-warn); }
+.pb-plan__now { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--pb-me); box-shadow: 0 0 8px rgba(77,163,255,.8); }
+.pb-plan__flag { position: absolute; right: 0; top: 0; bottom: 0; width: 10px; border-radius: 0 8px 8px 0; background: repeating-conic-gradient(#e8edf5 0 25%, #1b2330 0 50%) 0 0 / 10px 10px; opacity: .85; }
+.pb-plan__reach { position: relative; height: 10px; margin-top: 6px; border-radius: 5px; background: rgba(255,255,255,.05); }
+.pb-plan__reach i { position: absolute; top: -2px; width: 10px; height: 14px; margin-left: -5px; border-radius: 3px; box-sizing: border-box; }
+.pb-plan__reach-plan { border: 2px solid var(--pb-text-2); background: transparent; }
+.pb-plan__reach-real { background: var(--pb-good); } .pb-plan__reach-real.is-warn { background: var(--pb-warn); } .pb-plan__reach-real.is-bad { background: var(--pb-bad); }
+.pb-plan__ticks { position: relative; height: 18px; margin-top: 4px; font-size: 12px; color: var(--pb-text-2); font-variant-numeric: tabular-nums; }
+.pb-plan__ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.pb-plan__ticks .is-win { color: var(--pb-good); font-weight: 700; }
+.pb-plan__ticks .is-end { right: 0; transform: none; }
+.pb-plan__delta { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; padding: 6px 10px; border-radius: 6px; background: rgba(255,255,255,.04); font-size: 14px; color: var(--pb-text-2); border-left: 3px solid var(--pb-line, #2b3647); }
+.pb-plan__delta .pb-lbl { flex: 1; } .pb-plan__legend { margin-left: 6px; font-size: 11px; letter-spacing: 0; text-transform: none; opacity: .8; }
+.pb-plan__delta b { font-size: 18px; }
+.pb-plan__delta.is-good { border-left-color: var(--pb-good); } .pb-plan__delta.is-good b { color: var(--pb-good); }
+.pb-plan__delta.is-warn { border-left-color: var(--pb-warn); } .pb-plan__delta.is-warn b { color: var(--pb-warn); }
+.pb-plan__delta.is-bad { border-left-color: var(--pb-bad); } .pb-plan__delta.is-bad b { color: var(--pb-bad); }
 .pb-plan__opts { display: flex; gap: 6px; margin-top: 4px; }
 .pb-opt { flex: 1; border-radius: 7px; padding: 5px 4px; text-align: center; background: #2a3446; }
 .pb-opt b { display: block; font-size: 20px; line-height: 1.1; } .pb-opt small { font-size: 12px; opacity: .9; }
