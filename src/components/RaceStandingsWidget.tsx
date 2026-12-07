@@ -7,6 +7,7 @@ import { formatLapTimeSeconds } from "../utils/relativeFormat";
 import { fitStandings } from "../utils/standingsFilter";
 import { tireChip } from "../utils/tireChip";
 import { projectIRatingDeltas, sofByClass } from "../utils/irating";
+import { licenseBadge } from "../utils/licenseBadge";
 
 /** Distancia al coche de delante de la misma clase: "+1.234", "+1L" si va doblado, "—" para el primero. */
 function formatInterval(row: StandingsRow, ahead: StandingsRow | undefined): string {
@@ -119,7 +120,7 @@ export function RaceStandingsWidget({
           <span>#</span>
           <span>DRIVER{singleSof != null && <b className="race-standings__sof" title="Strength of field: fuerza media de la parrilla"> · SOF {singleSof}</b>}</span>
           <span>TYRE</span>
-          <span>iR</span>
+          <span title="Licencia + Safety Rating | iRating">SR · iR</span>
           <span>BEST LAP</span>
           <span>GAP</span>
           <span className="race-standings__h-stint">STINT</span>
@@ -189,7 +190,13 @@ export function RaceStandingsWidget({
                       })()}
                     </span>
                     <span className="race-standings__cell race-standings__cell--ir">
-                      <span>{row.iRating != null ? (row.iRating >= 1000 ? `${(row.iRating / 1000).toFixed(1)}k` : row.iRating) : "–"}</span>
+                      {(() => {
+                        const b = licenseBadge(row.licClass, row.safetyRating, row.licColor);
+                        const ir = row.iRating != null ? (row.iRating >= 1000 ? `${(row.iRating / 1000).toFixed(1)}k` : String(row.iRating)) : "–";
+                        return b
+                          ? <span className="race-standings__lic" style={{ background: b.bg, color: b.fg }} title="Licencia y Safety Rating | iRating"><span>{b.text}</span><i>{ir}</i></span>
+                          : <span className="race-standings__lic race-standings__lic--none">{ir}</span>;
+                      })()}
                       {(() => {
                         const d = deltas?.get(row.carNumber);
                         if (d == null) return null;

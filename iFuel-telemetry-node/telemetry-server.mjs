@@ -1,6 +1,7 @@
 // telemetry-server.mjs
 import { fixSessionNames } from "./nameFix.mjs";
 import { penaltyFromFlags } from "./penalty.mjs";
+import { parseLicense } from "./license.mjs";
 import { relativeGapSeconds } from "./relativeGap.mjs";
 import { computeStandingsGaps } from "./standingsGaps.mjs";
 import { WebSocketServer } from "ws";
@@ -1069,6 +1070,7 @@ standings.push({
   inPit,
   carModel,
   iRating: driver?.IRating > 0 ? driver.IRating : null,
+  ...parseLicense(driver), // licClass, safetyRating, licColor
   incidents: idx === driverIdx && myIncidentCount != null && myIncidentCount >= 0 ? myIncidentCount : null, // iRacing no da los de los demás
   penalty: penaltyFromFlags(carIdxSessionFlags[idx] ?? 0),
   flagsRaw: carIdxSessionFlags[idx] ? carIdxSessionFlags[idx] : undefined, // diagnóstico: bits crudos de CarIdxSessionFlags

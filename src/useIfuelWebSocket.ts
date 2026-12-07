@@ -66,6 +66,9 @@ type StandingsRowPayload = {
   inPit: boolean;
   carModel?: string;
   iRating?: number | null;
+  licClass?: string | null;
+  safetyRating?: number | null;
+  licColor?: string | null;
   incidents?: number | null;
   penalty?: "black" | "dq" | "repair" | "warn" | null;
 };
@@ -732,6 +735,9 @@ export function useIfuelWebSocket(url: string, options: IfuelOptions = {}) {
               inPit: !!car.inPit,
               carModel: car.carModel ?? "",
               iRating: car.iRating ?? null,
+              licClass: car.licClass ?? null,
+              safetyRating: car.safetyRating ?? null,
+              licColor: car.licColor ?? null,
               incidents: car.incidents ?? null,
               penalty: car.penalty ?? null,
             })) ?? [];

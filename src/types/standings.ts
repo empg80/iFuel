@@ -21,6 +21,10 @@ export type StandingsRow = {
   inPit: boolean;
   carModel: string;
   iRating: number | null;
+  /** Licencia (R, D, C, B, A, P), Safety Rating y color que da iRacing (#rrggbb) */
+  licClass?: string | null;
+  safetyRating?: number | null;
+  licColor?: string | null;
   incidents: number | null;
   penalty: "black" | "dq" | "repair" | "warn" | null;
 };
