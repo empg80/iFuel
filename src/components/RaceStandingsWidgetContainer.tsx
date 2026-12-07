@@ -179,7 +179,7 @@ export const RaceStandingsWidgetContainer: React.FC<Props> = ({
           clock={isPitboard ? null : clock}
           maxRows={isPitboard ? maxRows : null}
           showSof={/race/i.test(state?.sessionType ?? "")}
-          showIRatingDelta={!!state?.raceRunning}
+          showIRatingDelta={!!state?.raceRunning && (overlayState.standingsIrDelta ?? true)}
         />
 
         <div

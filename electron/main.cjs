@@ -221,6 +221,7 @@ const DEFAULT_OVERLAY_STATE = {
   yellowVisible: true,
   pitClearAirVisible: true,
   standingsVisible: true,
+  standingsIrDelta: true, // muestra la variación de iRating estimada en la clasificación (solo en carrera)
   driverVisible: true,
   weatherVisible: true,
   carVisible: false,
@@ -272,6 +273,7 @@ function validateOverlayState(candidate) {
     "yellowVisible",
     "pitClearAirVisible",
     "standingsVisible",
+    "standingsIrDelta",
     "driverVisible",
     "weatherVisible",
     "carVisible",
@@ -620,6 +622,7 @@ const allowedKeys = new Set([
   "yellowVisible",
   "pitClearAirVisible",
   "standingsVisible",
+  "standingsIrDelta",
   "driverVisible",
   "weatherVisible",
   "carVisible",
@@ -1239,7 +1242,13 @@ function buildMenuTemplate() {
         widget("Combustible", "fuelVisible", "fuelScale", fuelExtra),
         widget("Dashboard de volante", "dashVisible", "dashScale"),
         widget("Relative / Standing", "standingBattleVisible", "relativeScale"),
-        widget("Clasificación (standings)", "standingsVisible", "standingsScale"),
+        widget("Clasificación (standings)", "standingsVisible", "standingsScale", [
+          { type: "separator" },
+          {
+            label: "Mostrar ganancia/pérdida de iRating estimada (carrera)", type: "checkbox", checked: overlayState.standingsIrDelta !== false,
+            click: (item) => { overlayState.standingsIrDelta = item.checked; save(); },
+          },
+        ]),
         widget("Piloto (posición / incidentes / vueltas)", "driverVisible", "driverScale"),
         widget("Meteo", "weatherVisible", "weatherScale"),
         widget("Neumáticos / coche", "carVisible", "carScale"),

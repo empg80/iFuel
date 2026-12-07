@@ -8,6 +8,7 @@ declare global {
     yellowVisible?: boolean;
     pitClearAirVisible?: boolean;
     standingsVisible?: boolean;
+    standingsIrDelta?: boolean;
     driverVisible?: boolean;
     weatherVisible?: boolean;
     carVisible?: boolean;
