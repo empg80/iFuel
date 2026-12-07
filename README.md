@@ -10,7 +10,7 @@ iFuel es una aplicación de escritorio para Windows que lee la telemetría de iR
 
 Hecho por [Racing Day](https://www.youtube.com/@RacingDaySimracing) (simracing, carreras y directos en español). ¿Dudas, ideas o quieres enseñar tus ajustes? Únete al [Discord](https://discord.gg/eFJdPbFxGN).
 
-> **Estado: estable.** Descarga la última en [Releases](https://github.com/empg80/iFuel/releases) y cuéntanos qué falla (ver [Informes de sesión](#informes-de-sesión)).
+> **Estado: estable.** Descarga la última en [Releases](https://github.com/empg80/iFuel/releases) y cuéntanos qué falla (ver [Informes de sesión](#informes-de-sesión)). ¿Necesitas ayuda? Ver [Soporte y comunidad](#soporte-y-comunidad).
 
 ---
 
@@ -26,6 +26,7 @@ Hecho por [Racing Day](https://www.youtube.com/@RacingDaySimracing) (simracing, 
 - [Spotter](#spotter)
 - [Privacidad y seguridad](#privacidad-y-seguridad)
 - [Informes de sesión](#informes-de-sesión)
+- [Soporte y comunidad](#soporte-y-comunidad)
 - [Desarrollo](#desarrollo)
 - [Hoja de ruta](#hoja-de-ruta)
 - [Créditos y licencia](#créditos-y-licencia)
@@ -237,15 +238,23 @@ En el menú **Informes de sesión** puedes desactivar la grabación (se aplica a
 Las versiones beta (`-beta.N`) siguen grabando siempre y guardan en `Documentos\iFuel-beta`. El procedimiento para una prueba con iRacing está en [`docs/PRUEBA-REAL.md`](docs/PRUEBA-REAL.md) y las novedades de cada beta, en [`docs/PRUEBA-BETA.txt`](docs/PRUEBA-BETA.txt).
 
 
+## Soporte y comunidad
+
+- **Ayuda y dudas:** el canal de soporte del [Discord de Racing Day](https://discord.gg/eFJdPbFxGN) (comunidad en español). Si tienes un fallo, adjunta el `.zip` de [Informes de sesión](#informes-de-sesión).
+- **Errores y mejoras:** abre un [issue en GitHub](https://github.com/empg80/iFuel/issues).
+- **Vídeos, directos y novedades:** [web de Racing Day](https://racingday-simracing.netlify.app) y [YouTube](https://www.youtube.com/@RacingDaySimracing).
+- **Otra herramienta del canal:** [iRacing Optimizer](https://github.com/empg80/iRacing-Optimizer), para analizar y ajustar el rendimiento gráfico de iRacing.
+
+
 ## Hoja de ruta
 
-La hoja de ruta y las notas de cada versión están en [`docs/ROADMAP.md`](docs/ROADMAP.md). Próximamente: vídeos de presentación y la comunidad en Discord.
+La hoja de ruta y las notas de cada versión están en [`docs/ROADMAP.md`](docs/ROADMAP.md). Las novedades se anuncian en el [Discord](https://discord.gg/eFJdPbFxGN).
 
 ---
 
 ## Créditos y licencia
 
-- Diseño y pruebas: **Racing Day** ([YouTube](https://www.youtube.com/@RacingDaySimracing)).
+- Diseño y pruebas: **Racing Day** ([web](https://racingday-simracing.netlify.app) · [YouTube](https://www.youtube.com/@RacingDaySimracing) · [Discord](https://discord.gg/eFJdPbFxGN)).
 - Lectura de telemetría: [`irsdk-node`](https://github.com/bengsfort/irsdk-node). Tipografías: [Barlow](https://github.com/jpt/barlow) y Barlow Condensed (SIL Open Font License).
 - iRacing es una marca de iRacing.com Motorsport Simulations. iFuel es un proyecto independiente y no está afiliado a iRacing.
 - **Licencia:** [MIT](LICENSE). El nombre y el logo de Racing Day **no** están cubiertos por la licencia: no se pueden reutilizar sin permiso.

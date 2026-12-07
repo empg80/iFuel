@@ -10,7 +10,7 @@ iFuel is a Windows desktop app that reads iRacing telemetry and shows it where y
 
 Made by [Racing Day](https://www.youtube.com/@RacingDaySimracing) (sim racing, races and live streams in Spanish). Questions or ideas? Join the [Discord](https://discord.gg/eFJdPbFxGN) (Spanish-speaking community).
 
-> **Status: stable.** Grab the latest from [Releases](https://github.com/empg80/iFuel/releases) and tell us what breaks (see [Session reports](#session-reports)). The app interface is currently in Spanish.
+> **Status: stable.** Grab the latest from [Releases](https://github.com/empg80/iFuel/releases) and tell us what breaks (see [Session reports](#session-reports)). Need help? See [Support and community](#support-and-community). The app interface is currently in Spanish.
 
 ---
 
@@ -26,6 +26,7 @@ Made by [Racing Day](https://www.youtube.com/@RacingDaySimracing) (sim racing, r
 - [Spotter](#spotter)
 - [Privacy and security](#privacy-and-security)
 - [Session reports](#session-reports)
+- [Support and community](#support-and-community)
 - [Development](#development)
 - [Roadmap](#roadmap)
 - [Credits and license](#credits-and-license)
@@ -235,6 +236,13 @@ The **Informes de sesión** menu lets you turn recording off (applies on restart
 
 Beta builds (`-beta.N`) always record and save to `Documents\iFuel-beta`. The procedure for a test with iRacing is in [`docs/PRUEBA-REAL.md`](docs/PRUEBA-REAL.md) (Spanish) and the notes for each beta are in [`docs/PRUEBA-BETA.txt`](docs/PRUEBA-BETA.txt).
 
+## Support and community
+
+- **Help and questions:** the support channel on the [Racing Day Discord](https://discord.gg/eFJdPbFxGN) (Spanish-speaking community). If something breaks, attach the `.zip` from [Session reports](#session-reports).
+- **Bugs and feature requests:** open a [GitHub issue](https://github.com/empg80/iFuel/issues) (English or Spanish).
+- **Videos, streams and news:** [Racing Day website](https://racingday-simracing.netlify.app) and [YouTube](https://www.youtube.com/@RacingDaySimracing).
+- **Another tool from the channel:** [iRacing Optimizer](https://github.com/empg80/iRacing-Optimizer), to analyze and tune iRacing graphics performance.
+
 ## Development
 
 **Stack:** Electron 40 · React 19 · Vite · TypeScript, with a Node telemetry server (`iFuel-telemetry-node`, based on [`irsdk-node`](https://github.com/bengsfort/irsdk-node)) that publishes data over WebSocket at `ws://127.0.0.1:7071/ifuel` and serves the app over HTTP on the same port. Inside the app the server starts by itself.
@@ -269,13 +277,13 @@ Key files:
 
 ## Roadmap
 
-The roadmap and per-version notes are in [`docs/ROADMAP.md`](docs/ROADMAP.md) (Spanish). Coming next: presentation videos and a Discord community.
+The roadmap and per-version notes are in [`docs/ROADMAP.md`](docs/ROADMAP.md) (Spanish). News is announced on the [Discord](https://discord.gg/eFJdPbFxGN).
 
 ---
 
 ## Credits and license
 
-- Design and testing: **Racing Day** ([YouTube](https://www.youtube.com/@RacingDaySimracing)).
+- Design and testing: **Racing Day** ([web](https://racingday-simracing.netlify.app) · [YouTube](https://www.youtube.com/@RacingDaySimracing) · [Discord](https://discord.gg/eFJdPbFxGN)).
 - Telemetry reading: [`irsdk-node`](https://github.com/bengsfort/irsdk-node). Fonts: [Barlow](https://github.com/jpt/barlow) and Barlow Condensed (SIL Open Font License).
 - iRacing is a trademark of iRacing.com Motorsport Simulations. iFuel is an independent project and is not affiliated with iRacing.
 - **License:** [MIT](LICENSE). The Racing Day name and logo are **not** covered by the license: they may not be reused without permission.
