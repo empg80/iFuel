@@ -72,19 +72,19 @@ export const PitPlanCard: React.FC<{ state: IfuelState | null }> = ({ state }) =
         </div>
       )}
       <div className="pb-plan__ticks">
-        {total && winS != null && winE != null && <span className="is-win" style={{ left: `${(pct(winS) + pct(winE)) / 2}%` }}>Ventana V{winS}–V{winE}</span>}
-        {total && stops.map((s, i) => (i === 0 || pct(s) - pct(stops[i - 1]) > 9) && (winS == null || winE == null || Math.abs(pct(s) - (pct(winS) + pct(winE)) / 2) > 12)
-          ? <span key={s} style={{ left: `${pct(s)}%` }}>P{i + 1} · V{s}</span> : null)}
+        <span className="is-win">{winS != null && winE != null ? `Ventana V${winS}–V${winE}` : ""}</span>
         <span className="is-end">{meta ? `Meta V${meta}` : ""}</span>
       </div>
       {delta ? (
         <div className={`pb-plan__delta is-${delta.tone}`}>
-          <span className="pb-lbl">Δ consumo vs plan <small className="pb-plan__legend">□ plan · ■ real</small></span>
-          <b className="pb-num">{f2s(delta.burnDelta)} L/v</b>
-          <span>{Math.abs(delta.lapsDelta) < 0.05 ? "autonomía como en el plan" : `${f2s(delta.lapsDelta, 1)} v de autonomía`}</span>
+          <div className="pb-plan__delta-top"><span className="pb-lbl">Δ vs plan</span><b className="pb-num">{f2s(delta.burnDelta)} L/v</b></div>
+          <div className="pb-plan__delta-sub">
+            <span>{Math.abs(delta.lapsDelta) < 0.05 ? "autonomía como en el plan" : `${f2s(delta.lapsDelta, 1)} v de autonomía`}</span>
+            <small className="pb-plan__legend">□ plan · ■ real</small>
+          </div>
         </div>
       ) : (
-        <div className="pb-plan__delta"><span className="pb-lbl">Δ consumo vs plan</span><span>necesita una vuelta completa</span></div>
+        <div className="pb-plan__delta"><div className="pb-plan__delta-top"><span className="pb-lbl">Δ vs plan</span></div><div className="pb-plan__delta-sub"><span>necesita una vuelta completa</span></div></div>
       )}
 
       <FuelSavingLine saving={plan?.saving} />

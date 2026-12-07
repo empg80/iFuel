@@ -1,6 +1,6 @@
 // src/PitboardLayout.tsx — pitboard para el monitor secundario (1280×800)
 // Zonas: cabecera · franja de avisos · standings | plan de parada + neumáticos | rivales + radar
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { IfuelState } from "./useIfuelWebSocket";
 import type { StandingsRow } from "./types/standings";
 import { RaceStandingsWidgetContainer } from "./components/RaceStandingsWidgetContainer";
@@ -18,6 +18,7 @@ import { PitHelperPanel } from "./components/PitHelperPanel";
 import { AnalysisView } from "./components/pitboard/AnalysisView";
 import { pitCall } from "./utils/pitCall";
 import { pitboardAlert } from "./utils/pitboardAlert";
+import { pitboardScale } from "./utils/fitScale";
 
 type PbView = "strategy" | "dashboard" | "planner" | "analysis";
 
@@ -32,6 +33,15 @@ export const PitboardLayout: React.FC<PitboardLayoutProps> = ({ state, raceStand
   const [view, setView] = useState<PbView>(() => {
     try { const v = localStorage.getItem("ifuel-pb-view"); return v === "dashboard" || v === "planner" || v === "analysis" ? v : "strategy"; } catch { return "strategy"; }
   });
+  // Se adapta al monitor: diseño base 1280×800, ampliado en pantallas mayores
+  const [win, setWin] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+  useEffect(() => {
+    const on = () => setWin({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  const scale = pitboardScale(win.w, win.h);
+  const fitStyle: React.CSSProperties = { position: "fixed", left: 0, top: 0, margin: 0, width: win.w / scale, height: win.h / scale, transform: `scale(${scale})`, transformOrigin: "0 0" };
   const pick = (v: PbView) => { setView(v); try { localStorage.setItem("ifuel-pb-view", v); } catch { /* en memoria */ } };
   const me = state?.playerCarNumber ?? null;
   const myRow = me != null ? raceStandingsRows.find((r) => String(r.carNumber) === me) : undefined;
@@ -63,7 +73,7 @@ export const PitboardLayout: React.FC<PitboardLayoutProps> = ({ state, raceStand
       : null;
 
   return (
-    <div className="pitboard-layout pb-root app-root--free">
+    <div className="pitboard-layout pb-root app-root--free" style={fitStyle}>
       <div className="pb-tabs" role="tablist" aria-label="Vista del pitboard">
         {([["strategy", "Estrategia"], ["dashboard", "Dashboard"], ["planner", "Planificador"], ["analysis", "Análisis"]] as const).map(([v, l]) => (
           <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? "on" : ""} onClick={() => pick(v)}>{l}</button>

@@ -65,13 +65,13 @@
 .pb-plan__reach i { position: absolute; top: -2px; width: 10px; height: 14px; margin-left: -5px; border-radius: 3px; box-sizing: border-box; }
 .pb-plan__reach-plan { border: 2px solid var(--pb-text-2); background: transparent; }
 .pb-plan__reach-real { background: var(--pb-good); } .pb-plan__reach-real.is-warn { background: var(--pb-warn); } .pb-plan__reach-real.is-bad { background: var(--pb-bad); }
-.pb-plan__ticks { position: relative; height: 18px; margin-top: 4px; font-size: 12px; color: var(--pb-text-2); font-variant-numeric: tabular-nums; }
-.pb-plan__ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.pb-plan__ticks { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 12px; color: var(--pb-text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pb-plan__ticks .is-win { color: var(--pb-good); font-weight: 700; }
-.pb-plan__ticks .is-end { right: 0; transform: none; }
-.pb-plan__delta { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; padding: 6px 10px; border-radius: 6px; background: rgba(255,255,255,.04); font-size: 14px; color: var(--pb-text-2); border-left: 3px solid var(--pb-line, #2b3647); }
-.pb-plan__delta .pb-lbl { flex: 1; } .pb-plan__legend { margin-left: 6px; font-size: 11px; letter-spacing: 0; text-transform: none; opacity: .8; }
-.pb-plan__delta b { font-size: 18px; }
+.pb-plan__delta { margin-top: 6px; padding: 5px 10px; border-radius: 6px; background: rgba(255,255,255,.04); color: var(--pb-text-2); border-left: 3px solid var(--pb-line, #2b3647); }
+.pb-plan__delta-top, .pb-plan__delta-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.pb-plan__delta-top b { font-size: 18px; }
+.pb-plan__delta-sub { font-size: 13px; }
+.pb-plan__legend { font-size: 11px; opacity: .8; }
 .pb-plan__delta.is-good { border-left-color: var(--pb-good); } .pb-plan__delta.is-good b { color: var(--pb-good); }
 .pb-plan__delta.is-warn { border-left-color: var(--pb-warn); } .pb-plan__delta.is-warn b { color: var(--pb-warn); }
 .pb-plan__delta.is-bad { border-left-color: var(--pb-bad); } .pb-plan__delta.is-bad b { color: var(--pb-bad); }
