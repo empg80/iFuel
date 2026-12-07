@@ -8,7 +8,7 @@
 
 iFuel es una aplicación de escritorio para Windows que lee la telemetría de iRacing y te la muestra donde la necesitas: un **overlay** sobre el juego, un **pitboard** en una segunda pantalla, una **retransmisión estilo TV** para tus directos y un **analizador de vueltas** a partir de tus archivos `.ibt`. Todo funciona en local: sin cuentas, sin servicios externos.
 
-Hecho por [Racing Day](https://www.youtube.com/@RacingDaySimracing) (simracing, carreras y directos en español).
+Hecho por [Racing Day](https://www.youtube.com/@RacingDaySimracing) (simracing, carreras y directos en español). ¿Dudas, ideas o quieres enseñar tus ajustes? Únete al [Discord](https://discord.gg/eFJdPbFxGN).
 
 > **Estado: estable.** Descarga la última en [Releases](https://github.com/empg80/iFuel/releases) y cuéntanos qué falla (ver [Informes de sesión](#informes-de-sesión)).
 
