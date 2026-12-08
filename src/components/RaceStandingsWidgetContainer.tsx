@@ -92,8 +92,13 @@ export const RaceStandingsWidgetContainer: React.FC<Props> = ({
       const h = rect(data[0]);
       if (h > 14 && h < 80) { rowPitch.current = h; measured.current = true; }
     }
+    // Límite real: el panel que contiene la clasificación (no el contenedor, que podría crecer con el contenido)
+    const panel = el.closest<HTMLElement>(".pb-area-standings") ?? el;
+    const pcs = getComputedStyle(panel);
+    const limitBottom = Math.min(el.getBoundingClientRect().bottom, panel.getBoundingClientRect().bottom - (parseFloat(pcs.paddingBottom) || 0) * k - 2 * k);
+    const availH = (limitBottom - el.getBoundingClientRect().top) / k;
     const OVERHEAD = 56; // cabecera de columnas y márgenes
-    const next = Math.max(4, Math.floor((el.clientHeight - OVERHEAD) / rowPitch.current));
+    const next = Math.max(4, Math.floor((availH - OVERHEAD) / rowPitch.current));
     setMaxRows((prev) => (prev === next ? prev : next));
 
     // Reparto del hueco: lo que no son filas (cabecera, títulos de clase, "··· n more") se mide y el resto se divide
@@ -101,10 +106,17 @@ export const RaceStandingsWidgetContainer: React.FC<Props> = ({
     const last = data[data.length - 1].getBoundingClientRect();
     const tableTop = table.getBoundingClientRect().top;
     const fixed = (last.bottom - tableTop) / k - rowsTotal + 6; // 6 px de respiro inferior
-    const avail = (el.getBoundingClientRect().bottom - tableTop) / k - 4;
+    const avail = (limitBottom - tableTop) / k - 4;
     const per = (avail - fixed) / data.length; // altura que puede tener cada fila (con su margen)
     const margin = rect(data[0]) - data[0].getBoundingClientRect().height / k;
     const target = Math.max(rowPitch.current - margin, Math.min(52, Math.floor(per - margin)));
+    // Comprobación final: si aun así se sale del panel (fuentes distintas, etc.), recorta filas o altura
+    const over = (last.bottom - limitBottom) / k;
+    if (over > 1) {
+      if (target > rowPitch.current - margin + 1) { setRowH(Math.max(Math.floor(rowPitch.current - margin), target - Math.ceil(over / data.length))); return; }
+      setMaxRows((m) => Math.max(4, (m ?? 4) - 1));
+      return;
+    }
     setRowH((prev) => (prev === target ? prev : target));
   }, []);
 

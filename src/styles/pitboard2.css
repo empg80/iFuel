@@ -187,7 +187,7 @@
 .pb-rules__list .is-ok span{color:#4ade80}.pb-rules__list .is-warn span{color:#fbbf24}.pb-rules__list .is-bad span{color:#f87171;font-weight:800}
 .pb-rules__off,.pb-rules__note{opacity:.6;font-size:12px}
 
-.pb-view{grid-column:1/-1;grid-row:3;min-height:0;overflow:auto}
+.pb-view{grid-column:1/-1;grid-row:3 / 5;min-height:0;overflow:auto}
 .pb-tabs{position:absolute;left:6px;bottom:6px;z-index:50;display:flex;gap:4px}
 .pb-tabs button{padding:4px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(10,15,24,.7);color:#9fb0c7;font:inherit;font-size:12px;cursor:pointer}
 .pb-tabs button.on{border-color:#5cb0ff;color:#eef3fb}
@@ -350,3 +350,7 @@
 .pb-lastlaps__row > span:nth-child(3), .pb-lastlaps__row > span:nth-child(4) { text-align: right; }
 .pb-lastlaps__row small { font-size: 12px; color: var(--pb-text-2); }
 .pb-lastlaps__empty { color: var(--pb-text-2); font-size: 14px; margin: auto; }
+
+/* Avisos dentro del badge: separados del número */
+.pb-root .class-badge--flag { justify-content: space-between; gap: 0; padding: 0 3px 0 6px; }
+.pb-root .class-badge--flag .race-standings__mark { margin-left: 4px; }

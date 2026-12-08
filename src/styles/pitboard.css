@@ -117,8 +117,8 @@
 .pb-root .race-standings__head { display: none; }
 
 /* pitboard: neumático, gap al de delante, vueltas de stint y duración de la última parada */
-.app-root--free.pb-root .race-standings__row { grid-template-columns: 22px 44px minmax(0, 1fr) 22px 88px 60px 40px 26px 38px; column-gap: 4px; }
-.app-root--free.pb-root .race-standings__table--multi .race-standings__row { grid-template-columns: 22px 18px 44px minmax(0, 1fr) 22px 88px 60px 40px 26px 38px; column-gap: 4px; }
+.app-root--free.pb-root .race-standings__row { grid-template-columns: 22px 54px minmax(0, 1fr) 22px 88px 58px 38px 26px 36px; column-gap: 4px; }
+.app-root--free.pb-root .race-standings__table--multi .race-standings__row { grid-template-columns: 22px 18px 54px minmax(0, 1fr) 22px 88px 58px 38px 26px 36px; column-gap: 4px; }
 
 /* el contenedor ocupa toda su celda: así la altura medida es la disponible y no la del contenido */
 .pb-root .pb-area-standings { display: flex; flex-direction: column; }
@@ -187,6 +187,6 @@ html:has(.pb-root), body:has(.pb-root) { overflow: hidden; }
 .pb-root .race-standings__row { padding-left: 6px; padding-right: 4px; font-size: 12px; }
 .pb-root .race-standings__row--header { font-size: 9px; letter-spacing: 0; }
 .pb-root .race-standings__cell--cls, .pb-root .race-standings__cell--pos { font-size: 12px; }
-.pb-root .race-standings__cell--car .class-badge { min-width: 0; width: 44px; padding: 0 2px; box-sizing: border-box; font-size: 12px; }
+.pb-root .race-standings__cell--car .class-badge { min-width: 0; width: 54px; padding: 0 2px; box-sizing: border-box; font-size: 12px; }
 .app-root--free.pb-root .race-standings__row--me .race-standings__cell,
 .app-root--free.pb-root .race-standings__row--me .race-standings__name { font-size: 12px; font-weight: 700; }

@@ -118,8 +118,11 @@ function Scene({ scene }: { scene: string }) {
   if (scene === "pitboard") {
     const wave = (n: number, f: (i: number) => number) => Array.from({ length: n }, (_, i) => Math.max(0, Math.min(100, Math.round(f(i)))));
     const names47 = ["Alonso Pérez", "Marcus Eriksen-Larsen", "Jean-Baptiste Dubois", "Kimi Tanaka", "Pablo Ruiz", "Liam O Connor", "Sergio Hernández"];
-    const big: StandingsRow[] = Array.from({ length: 47 }, (_, i) => ({
-      position: i + 1, carNumber: String(i === 32 ? 8 : i + 20), classId: i % 3 === 0 ? 4029 : 4011, driverName: names47[i % names47.length] + " " + (i + 1),
+    const qp = new URLSearchParams((window.location.hash.split("?")[1] ?? ""));
+    const nCars = Number(qp.get("n")) || 47;
+    const oneClass = qp.get("single") === "1";
+    const big: StandingsRow[] = Array.from({ length: nCars }, (_, i) => ({
+      position: i + 1, carNumber: String(i === Math.min(32, nCars - 1) ? 8 : i + 20), classId: !oneClass && i % 3 === 0 ? 4029 : 4011, driverName: names47[i % names47.length] + " " + (i + 1),
       bestLapTime: 232 + i * 0.4, gapToLeader: i * 2.37, lapsDown: 0, stintLapCount: 5, lastPitDurationSeconds: null, pitStops: 0, inPit: i === 3, carModel: "GTP", iRating: 2500 + i * 90, licClass: "ABCDRA"[i % 6], safetyRating: 1.2 + ((i * 37) % 38) / 10, licColor: null, tire: i % 5 === 4 ? 1 : 0, tireName: i % 5 === 4 ? "Wet" : i % 2 ? "Medium" : "Hard", incidents: i % 5, penalty: i === 6 ? "black" : i === 8 ? "repair" : null,
     }));
     const state = {
