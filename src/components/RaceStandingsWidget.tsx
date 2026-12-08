@@ -171,10 +171,10 @@ export function RaceStandingsWidget({
                       </span>
                     )}
                     <span className="race-standings__cell race-standings__cell--car">
-                      <span className="race-standings__numwrap">
-                        <span className={clsx("class-badge", `class-badge--${classColorIndex}`)}>{row.carNumber}</span>
+                      <span className={clsx("class-badge", `class-badge--${classColorIndex}`, (row.inPit || row.penalty) && "class-badge--flag")}>
+                        <b>{row.carNumber}</b>
                         {row.inPit && <i className="race-standings__mark race-standings__mark--pit" title="En boxes">PIT</i>}
-                        {row.penalty && <i className={clsx("race-standings__mark race-standings__mark--pen", `race-standings__mark--${PENALTY[row.penalty].cls}`)} title={PENALTY[row.penalty].title}>{PENALTY[row.penalty].mark}</i>}
+                        {row.penalty && <i className={clsx("race-standings__mark", `race-standings__mark--${PENALTY[row.penalty].cls}`)} title={PENALTY[row.penalty].title}>{PENALTY[row.penalty].mark}</i>}
                       </span>
                     </span>
                     <span className="race-standings__cell race-standings__cell--driver">

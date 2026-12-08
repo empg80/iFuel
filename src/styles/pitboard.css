@@ -117,8 +117,8 @@
 .pb-root .race-standings__head { display: none; }
 
 /* pitboard: neumático, gap al de delante, vueltas de stint y duración de la última parada */
-.app-root--free.pb-root .race-standings__row { grid-template-columns: 26px 50px minmax(0, 1fr) 24px 104px 66px 46px 34px 48px; column-gap: 6px; }
-.app-root--free.pb-root .race-standings__table--multi .race-standings__row { grid-template-columns: 26px 22px 50px minmax(0, 1fr) 24px 104px 66px 46px 34px 48px; column-gap: 6px; }
+.app-root--free.pb-root .race-standings__row { grid-template-columns: 22px 44px minmax(0, 1fr) 22px 88px 60px 40px 26px 38px; column-gap: 4px; }
+.app-root--free.pb-root .race-standings__table--multi .race-standings__row { grid-template-columns: 22px 18px 44px minmax(0, 1fr) 22px 88px 60px 40px 26px 38px; column-gap: 4px; }
 
 /* el contenedor ocupa toda su celda: así la altura medida es la disponible y no la del contenido */
 .pb-root .pb-area-standings { display: flex; flex-direction: column; }
@@ -170,23 +170,23 @@
 .pb-weather--risk { border-color: var(--pb-warn); }
 .pb-weather--drying { border-color: #4a6a8a; }
 
-/* Auto-ajuste: en el monitor pequeño (≈1280×800) la clasificación pierde STINT y LAST PIT para que el nombre del piloto tenga sitio.
-   Se decide por el ancho real de la clasificación, no de la pantalla, así que con zoom o monitores grandes vuelven a salir. */
-.pb-root .pb-area-standings { container-type: inline-size; container-name: pbstand; }
 .pb-root .race-standings__row--header > span { overflow: hidden; white-space: nowrap; }
-@container pbstand (max-width: 580px) {
-  .app-root--free.pb-root .race-standings__row { grid-template-columns: 26px 50px minmax(0, 1fr) 28px 104px 66px 46px; }
-  .app-root--free.pb-root .race-standings__table--multi .race-standings__row { grid-template-columns: 26px 22px 50px minmax(0, 1fr) 28px 104px 66px 46px; }
-  .race-standings__h-stint, .race-standings__h-pit, .race-standings__cell--stint, .race-standings__cell--pit { display: none; }
-}
 html:has(.pb-root), body:has(.pb-root) { overflow: hidden; }
 
-/* Avisos y sanciones sobre el badge del número (ahorra ancho en la columna del piloto) */
-.race-standings__cell--car { overflow: visible; }
-.race-standings__numwrap { position: relative; display: inline-block; }
-.race-standings__mark { position: absolute; right: -7px; font-style: normal; font-size: 8px; font-weight: 800; line-height: 1; padding: 1px 3px; border-radius: 4px; z-index: 2; letter-spacing: .02em; box-shadow: 0 0 0 1px rgba(0,0,0,.65); pointer-events: none; }
-.race-standings__mark--pit { top: -6px; background: #4da3ff; color: #06101c; }
-.race-standings__mark--pen { bottom: -6px; }
-.race-standings__mark--black { background: #000; color: #fff; box-shadow: 0 0 0 1px #fff; }
+/* Avisos y sanciones dentro del propio badge del número: la fila no crece ni roba ancho al nombre */
+.pb-root .class-badge--flag { display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 0 3px; }
+.pb-root .class-badge--flag b { font: inherit; }
+.race-standings__mark { font-style: normal; font-size: 8px; font-weight: 800; line-height: 1; padding: 2px 3px; border-radius: 3px; letter-spacing: .02em; }
+.race-standings__mark--pit { background: #0b0e13; color: #4da3ff; }
+.race-standings__mark--black { background: #000; color: #fff; }
 .race-standings__mark--repair { background: #ff9f43; color: #1a0f00; }
 .race-standings__mark--warn { background: #ffe066; color: #1a1400; }
+
+/* La clasificación rellena todo su hueco: la altura de fila se calcula (ver RaceStandingsWidgetContainer) */
+.pb-root .race-standings__row:not(.race-standings__row--header) { min-height: var(--pb-row-h, 0px); align-items: center; box-sizing: border-box; }
+.pb-root .race-standings__row { padding-left: 6px; padding-right: 4px; font-size: 12px; }
+.pb-root .race-standings__row--header { font-size: 9px; letter-spacing: 0; }
+.pb-root .race-standings__cell--cls, .pb-root .race-standings__cell--pos { font-size: 12px; }
+.pb-root .race-standings__cell--car .class-badge { min-width: 0; width: 44px; padding: 0 2px; box-sizing: border-box; font-size: 12px; }
+.app-root--free.pb-root .race-standings__row--me .race-standings__cell,
+.app-root--free.pb-root .race-standings__row--me .race-standings__name { font-size: 12px; font-weight: 700; }

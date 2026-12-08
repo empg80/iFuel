@@ -72,20 +72,38 @@ export const RaceStandingsWidgetContainer: React.FC<Props> = ({
 
   // Altura real de una fila: depende de la escala de Windows y la tipografía (en la beta.77 se suponían 25,3 px y con
   // filas de 30 px se calculaban filas de más: con 19 coches la tuya quedaba cortada por abajo).
-  const rowPitch = useRef(25.3);
+  const rowPitch = useRef(25.3); // altura natural de una fila (se mide una vez, sin estirar)
+  const measured = useRef(false);
+  const [rowH, setRowH] = useState(0);
   const recalc = useCallback(() => {
     const el = boxRef.current;
     if (!el) return;
-    const data = el.querySelectorAll<HTMLElement>(".race-standings__row:not(.race-standings__row--header)");
-    if (data.length >= 2) {
-      const pitch = (data[data.length - 1].offsetTop - data[0].offsetTop) / (data.length - 1);
-      if (pitch > 14 && pitch < 80) rowPitch.current = pitch;
-    } else if (data.length === 1 && data[0].offsetHeight > 14) {
-      rowPitch.current = data[0].offsetHeight;
+    const data = Array.from(el.querySelectorAll<HTMLElement>(".race-standings__row:not(.race-standings__row--header)"));
+    const table = el.querySelector<HTMLElement>(".race-standings__table");
+    if (!data.length || !table) return;
+    const rect = (n: HTMLElement) => {
+      const cs = getComputedStyle(n);
+      return n.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+    };
+    // Primera medida (aún sin estirar): altura natural de la fila
+    if (!measured.current) {
+      const h = rect(data[0]);
+      if (h > 14 && h < 80) { rowPitch.current = h; measured.current = true; }
     }
-    const OVERHEAD = 56; // cabecera de columnas y márgenes (el reloj y las vueltas ya salen en la cabecera del pitboard)
+    const OVERHEAD = 56; // cabecera de columnas y márgenes
     const next = Math.max(4, Math.floor((el.clientHeight - OVERHEAD) / rowPitch.current));
     setMaxRows((prev) => (prev === next ? prev : next));
+
+    // Reparto del hueco: lo que no son filas (cabecera, títulos de clase, "··· n more") se mide y el resto se divide
+    const rowsTotal = data.reduce((sum, n) => sum + rect(n), 0);
+    const last = data[data.length - 1].getBoundingClientRect();
+    const tableTop = table.getBoundingClientRect().top;
+    const fixed = last.bottom - tableTop - rowsTotal + 6; // 6 px de respiro inferior
+    const avail = el.getBoundingClientRect().bottom - tableTop - 4;
+    const per = (avail - fixed) / data.length; // altura que puede tener cada fila (con su margen)
+    const margin = rect(data[0]) - data[0].getBoundingClientRect().height;
+    const target = Math.max(rowPitch.current - margin, Math.min(52, Math.floor(per - margin)));
+    setRowH((prev) => (prev === target ? prev : target));
   }, []);
 
   useEffect(() => {
@@ -100,7 +118,7 @@ export const RaceStandingsWidgetContainer: React.FC<Props> = ({
   // Al cambiar el número de coches o el recorte, volver a medir la fila real
   useEffect(() => {
     if (isPitboard) recalc();
-  }, [isPitboard, recalc, raceStandingsRows.length, maxRows]);
+  }, [isPitboard, recalc, raceStandingsRows.length, maxRows, rowH]);
 
   const handleMouseDown = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
@@ -155,7 +173,7 @@ export const RaceStandingsWidgetContainer: React.FC<Props> = ({
       }
       style={
         isPitboard
-          ? undefined
+          ? ({ "--pb-row-h": `${rowH}px` } as React.CSSProperties)
           : {
               left: position.x,
               top: position.y,
