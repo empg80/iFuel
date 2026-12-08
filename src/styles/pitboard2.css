@@ -275,3 +275,13 @@
 .pb-an__kpis b{display:block;font-size:20px;line-height:1.15}
 .pb-an__okline{margin:4px 0 6px;font-size:12px;color:#a4adbd}
 .pb-an__loss>div.is-hot{outline:1px solid rgba(255,181,71,.6)}
+.pb-planner__fix{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.05);font-size:14px}
+.pb-planner__fix span{flex:1 1 220px}
+.pb-planner__fix button,.pb-planner__tbl--fixed button{background:rgba(255,255,255,.1);border:0;color:inherit;border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit}
+.pb-planner__fix .is-primary{background:#2f7dff;font-weight:700}
+.pb-planner__tbl--fixed td b{display:inline-block;min-width:54px;text-align:center}
+.pb-plan__fxwarn{padding:6px 10px;border-radius:8px;font-size:13px;margin:4px 0;background:rgba(67,230,160,.14);color:#7ff0bf}
+.pb-plan__fxwarn.is-warn{background:rgba(255,181,71,.16);color:#ffcf85}
+.pb-plan__fxwarn.is-bad{background:rgba(255,80,80,.2);color:#ff9b9b;font-weight:700}
+.pb-plan__rows .is-done{opacity:.45;text-decoration:line-through}
+.pb-plan__rows .is-next{outline:1px solid rgba(92,176,255,.7);border-radius:6px}

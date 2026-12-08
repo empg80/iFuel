@@ -4,6 +4,7 @@ import { pitCall } from "../../utils/pitCall";
 import { useSafetyLaps, setSafetyLaps } from "../../utils/safetyMargin";
 import { FuelSavingLine } from "../FuelSavingLine";
 import { planDelta } from "../../utils/planDelta";
+import { useFixedPlan, nextFixedStop, checkFixedPlan } from "../../utils/fixedPlan";
 
 const f2s = (v: number, d = 2) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(d).replace(".", ",")}`;
 const f1 = (v: number | null | undefined, d = 1) => (v == null || !Number.isFinite(v) ? "–" : v.toFixed(d));
@@ -11,12 +12,13 @@ const f1 = (v: number | null | undefined, d = 1) => (v == null || !Number.isFini
 /** Plan de parada: qué hacer ahora, combustible, línea de carrera, cuándo parar y paradas previstas. */
 export const PitPlanCard: React.FC<{ state: IfuelState | null }> = ({ state }) => {
   const margin = useSafetyLaps();
+  const fixed = useFixedPlan();
   const plan = state?.fuelPlan ?? null;
   const call = pitCall(state?.pitClearAir ?? undefined, state?.lapNumber ?? null);
   const lap = state?.lapNumber ?? 0;
   const perLap = plan?.perLap ?? null;
   const remaining = plan?.remainingLaps ?? null;
-  const total = remaining != null && lap > 0 ? lap + remaining : null;
+  const total = fixed ? fixed.totalLaps : remaining != null && lap > 0 ? lap + remaining : null;
   const cap = state?.fuelCapacity ?? state?.fuelMax ?? state?.fuel ?? 0;
   const ratio = cap > 0 && state ? Math.min(1, Math.max(0, state.fuel / cap)) : 0;
   const winS = plan?.windowStartLap ?? null;
@@ -24,7 +26,7 @@ export const PitPlanCard: React.FC<{ state: IfuelState | null }> = ({ state }) =
   // Escala de toda la carrera (V1 → meta): la barra muestra lo recorrido y lo que queda
   const pct = (l: number) => (total ? Math.min(100, Math.max(0, (l / total) * 100)) : 0);
   const meta = total ? Math.max(lap, Math.ceil(total) - 1) : null;
-  const stops = plan?.stintLaps ?? [];
+  const stops = fixed ? fixed.stops.map((x) => x.lap) : plan?.stintLaps ?? [];
   const lastStop = stops.length ? stops[stops.length - 1] : null;
   const loss = state?.pitClearAir?.pitLossSeconds ?? null;
   // Litros de ESTA parada (no el total hasta meta, que puede superar el depósito) y consumo por vuelta
@@ -34,6 +36,8 @@ export const PitPlanCard: React.FC<{ state: IfuelState | null }> = ({ state }) =
   const rfClass = rf && !rf.sameClass ? state?.classNames?.[rf.leaderClassId] ?? "otra clase" : null;
   const rivals = state?.rivalPits?.inWindow ?? [];
   const delta = planDelta(lap, state?.fuel ?? null, perLap, state?.fuelLast ?? null);
+  const nextFx = fixed ? nextFixedStop(fixed, lap) : null;
+  const fxCheck = fixed ? checkFixedPlan(fixed, lap, state?.fuel ?? null, perLap ?? state?.fuelAvg ?? state?.fuelLast ?? null, margin) : null;
   const toFinish = remaining != null && perLap ? remaining * perLap : null;
 
   return (
@@ -119,15 +123,40 @@ export const PitPlanCard: React.FC<{ state: IfuelState | null }> = ({ state }) =
         </>
       )}
 
-      <span className="pb-lbl pb-plan__h">Paradas previstas</span>
-      <div className="pb-plan__rows">
-        {stops.length === 0 && <div><b>Sin paradas</b><span>{plan?.status === "no-stop" ? "llegas a meta" : "pendiente de datos"}</span></div>}
-        {stops.slice(0, 3).map((s, i) => (
-          <div key={s}><b>Parada {i + 1}</b><span>V{s}{i === 0 && plan?.litersNextStop ? ` · +${f1(plan.litersNextStop)} L` : ""}</span></div>
-        ))}
-        {stops.length > 3 && <div><b>…</b><span>+{stops.length - 3} más</span></div>}
-        {toFinish != null && <div><b>Hasta meta</b><span>{f1(remaining)} v{lastStop ? ` · último stint V${lastStop}→` : ""} · {f1(toFinish)} L</span></div>}
-      </div>
+      {fixed ? (
+        <>
+          <span className="pb-lbl pb-plan__h">Tu plan{fixed.label ? ` · ${fixed.label}` : ""}</span>
+          {state?.trackName && fixed.label && state.trackName !== fixed.label && (
+            <div className="pb-plan__fxwarn is-warn">El plan fijado es de {fixed.label}, estás en {state.trackName}</div>
+          )}
+          {fxCheck && <div className={`pb-plan__fxwarn is-${fxCheck.tone}`}>{fxCheck.text}</div>}
+          <div className="pb-plan__rows">
+            {fixed.stops.map((st, i) => {
+              const done = st.lap < lap;
+              const isNext = nextFx?.index === i;
+              return (
+                <div key={i} className={`${done ? "is-done" : ""}${isNext ? " is-next" : ""}`}>
+                  <b>Parada {i + 1}</b>
+                  <span>V{st.lap}{st.refuelL != null ? ` · +${Math.round(st.refuelL)} L` : ""}{isNext && lap > 0 ? ` · en ${Math.max(0, st.lap - lap + 1)} v` : ""}{done ? " · hecha" : ""}</span>
+                </div>
+              );
+            })}
+            <div><b>Hasta meta</b><span>V{fixed.totalLaps}{nextFx ? ` · quedan ${nextFx.left} ${nextFx.left === 1 ? "parada" : "paradas"}` : " · sin más paradas"}</span></div>
+          </div>
+        </>
+      ) : (
+        <>
+          <span className="pb-lbl pb-plan__h">Paradas previstas</span>
+          <div className="pb-plan__rows">
+            {stops.length === 0 && <div><b>Sin paradas</b><span>{plan?.status === "no-stop" ? "llegas a meta" : "pendiente de datos"}</span></div>}
+            {stops.slice(0, 3).map((s, i) => (
+              <div key={s}><b>Parada {i + 1}</b><span>V{s}{i === 0 && plan?.litersNextStop ? ` · +${f1(plan.litersNextStop)} L` : ""}</span></div>
+            ))}
+            {stops.length > 3 && <div><b>…</b><span>+{stops.length - 3} más</span></div>}
+            {toFinish != null && <div><b>Hasta meta</b><span>{f1(remaining)} v{lastStop ? ` · último stint V${lastStop}→` : ""} · {f1(toFinish)} L</span></div>}
+          </div>
+        </>
+      )}
 
       <div className="pb-plan__margin">
         <span className="pb-lbl">Margen de seguridad</span>
