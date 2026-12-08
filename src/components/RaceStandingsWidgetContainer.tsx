@@ -81,9 +81,11 @@ export const RaceStandingsWidgetContainer: React.FC<Props> = ({
     const data = Array.from(el.querySelectorAll<HTMLElement>(".race-standings__row:not(.race-standings__row--header)"));
     const table = el.querySelector<HTMLElement>(".race-standings__table");
     if (!data.length || !table) return;
+    // El pitboard se escala con transform: las medidas de getBoundingClientRect salen multiplicadas por k
+    const k = el.offsetWidth > 0 ? el.getBoundingClientRect().width / el.offsetWidth : 1;
     const rect = (n: HTMLElement) => {
       const cs = getComputedStyle(n);
-      return n.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+      return n.getBoundingClientRect().height / k + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
     };
     // Primera medida (aún sin estirar): altura natural de la fila
     if (!measured.current) {
@@ -98,10 +100,10 @@ export const RaceStandingsWidgetContainer: React.FC<Props> = ({
     const rowsTotal = data.reduce((sum, n) => sum + rect(n), 0);
     const last = data[data.length - 1].getBoundingClientRect();
     const tableTop = table.getBoundingClientRect().top;
-    const fixed = last.bottom - tableTop - rowsTotal + 6; // 6 px de respiro inferior
-    const avail = el.getBoundingClientRect().bottom - tableTop - 4;
+    const fixed = (last.bottom - tableTop) / k - rowsTotal + 6; // 6 px de respiro inferior
+    const avail = (el.getBoundingClientRect().bottom - tableTop) / k - 4;
     const per = (avail - fixed) / data.length; // altura que puede tener cada fila (con su margen)
-    const margin = rect(data[0]) - data[0].getBoundingClientRect().height;
+    const margin = rect(data[0]) - data[0].getBoundingClientRect().height / k;
     const target = Math.max(rowPitch.current - margin, Math.min(52, Math.floor(per - margin)));
     setRowH((prev) => (prev === target ? prev : target));
   }, []);

@@ -154,6 +154,8 @@ export function RaceStandingsWidget({
                 // Coche de delante en su clase (aunque no se muestre, p. ej. tras un hueco)
                 const ahead = item.classPos > 1 ? classLists.get(g.classId)?.[item.classPos - 2] : undefined;
                 const isMe = row.carNumber === myCarNumber;
+                const myPos = g.items.find((it) => it.kind === "row" && it.row.carNumber === myCarNumber);
+                const far = !isMe && myPos?.kind === "row" && Math.abs(item.classPos - myPos.classPos) > 2 && item.classPos > 3;
                 return (
                   <div
                     key={row.carNumber}
@@ -162,6 +164,7 @@ export function RaceStandingsWidget({
                       "race-standings__row",
                       `race-standings__row--class-${classColorIndex}`,
                       isMe && "race-standings__row--me",
+                      far && "race-standings__row--far",
                     )}
                   >
                     <span className="race-standings__cell race-standings__cell--pos">{row.position}</span>

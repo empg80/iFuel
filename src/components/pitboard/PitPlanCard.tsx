@@ -42,18 +42,37 @@ export const PitPlanCard: React.FC<{ state: IfuelState | null }> = ({ state }) =
 
   return (
     <div className="pb-panel pb-plan" data-tone={call.tone}>
-      <div className="pb-plan__top">
-        <div className="pb-plan__badge">{call.tone === "go" ? "GO" : call.tone === "bad" ? "!" : call.tone === "info" ? "OK" : "…"}</div>
-        <div>
-          <div className="pb-plan__headline">{call.headline}</div>
-          <div className="pb-plan__sub">{call.sub}{loss != null ? ` · pérdida ${Math.round(loss)} s${state?.pitClearAir?.pitLossMeasured ? " (medida)" : " (est.)"}` : ""}</div>
+      <div className="pb-plan__hero">
+        <div className="pb-plan__top">
+          <div className="pb-plan__badge">{call.tone === "go" ? "GO" : call.tone === "bad" ? "!" : call.tone === "info" ? "OK" : "…"}</div>
+          <div>
+            <div className="pb-plan__headline">{call.headline}</div>
+            <div className="pb-plan__sub">{call.sub}{loss != null ? ` · pérdida ${Math.round(loss)} s${state?.pitClearAir?.pitLossMeasured ? " (medida)" : " (est.)"}` : ""}</div>
+          </div>
+        </div>
+        <div className="pb-plan__refuel">
+          <span className="pb-lbl">Repostar</span>
+          <b className="pb-num">{refuel > 0.05 ? f1(refuel) : "0"}<small> L</small></b>
         </div>
       </div>
 
+      {call.laps.length > 0 && (
+        <>
+          <span className="pb-lbl pb-plan__h">Pit clear · cuándo parar</span>
+          <div className="pb-plan__opts pb-plan__opts--big">
+            {call.laps.slice(0, 5).map((o) => (
+              <div key={o.lap} className={`pb-opt pb-opt--${o.score === 0 ? "go" : o.score === 1 ? "wait" : "bad"}${o.lap === call.pick ? " is-pick" : ""}`}>
+                <b>V{o.lap}</b>
+                <small>{o.score === 0 ? "aire limpio" : o.score === 1 ? "algo" : "tráfico"}</small>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
       <div className="pb-plan__kpis">
         <div className="pb-kpi"><span className="pb-lbl">Depósito</span><b className="pb-num">{f1(state?.fuel)}<small> L</small></b></div>
-        <div className="pb-kpi"><span className="pb-lbl">Vueltas</span><b className="pb-num">{state?.estLaps != null ? f1(state.estLaps) : "–"}</b></div>
-        <div className="pb-kpi"><span className="pb-lbl">Repostar</span><b className="pb-num pb-warn">{refuel > 0.05 ? f1(refuel) : "0"}<small> L</small></b></div>
+        <div className="pb-kpi"><span className="pb-lbl">Autonomía</span><b className="pb-num">{state?.estLaps != null ? f1(state.estLaps) : "–"}<small> v</small></b></div>
         <div className="pb-kpi"><span className="pb-lbl">Consumo</span><b className="pb-num">{f1(burn, 2)}<small> L/v</small></b></div>
       </div>
       <div className="pb-plan__tank"><i style={{ width: `${ratio * 100}%` }} /></div>
@@ -109,20 +128,6 @@ export const PitPlanCard: React.FC<{ state: IfuelState | null }> = ({ state }) =
         </div>
       )}
 
-      {call.laps.length > 0 && (
-        <>
-          <span className="pb-lbl pb-plan__h">Cuándo parar · tráfico al salir</span>
-          <div className="pb-plan__opts">
-            {call.laps.slice(0, 5).map((o) => (
-              <div key={o.lap} className={`pb-opt pb-opt--${o.score === 0 ? "go" : o.score === 1 ? "wait" : "bad"}${o.lap === call.pick ? " is-pick" : ""}`}>
-                <b>V{o.lap}</b>
-                <small>{o.score === 0 ? "aire limpio" : o.score === 1 ? "algo" : "tráfico"}</small>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-
       {fixed ? (
         <>
           <span className="pb-lbl pb-plan__h">Tu plan{fixed.label ? ` · ${fixed.label}` : ""}</span>
@@ -149,10 +154,10 @@ export const PitPlanCard: React.FC<{ state: IfuelState | null }> = ({ state }) =
           <span className="pb-lbl pb-plan__h">Paradas previstas</span>
           <div className="pb-plan__rows">
             {stops.length === 0 && <div><b>Sin paradas</b><span>{plan?.status === "no-stop" ? "llegas a meta" : "pendiente de datos"}</span></div>}
-            {stops.slice(0, 3).map((s, i) => (
+            {stops.slice(0, 2).map((s, i) => (
               <div key={s}><b>Parada {i + 1}</b><span>V{s}{i === 0 && plan?.litersNextStop ? ` · +${f1(plan.litersNextStop)} L` : ""}</span></div>
             ))}
-            {stops.length > 3 && <div><b>…</b><span>+{stops.length - 3} más</span></div>}
+            {stops.length > 2 && <div><b>…</b><span>+{stops.length - 2} más</span></div>}
             {toFinish != null && <div><b>Hasta meta</b><span>{f1(remaining)} v{lastStop ? ` · último stint V${lastStop}→` : ""} · {f1(toFinish)} L</span></div>}
           </div>
         </>

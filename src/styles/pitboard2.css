@@ -3,10 +3,11 @@
   font-family: "Barlow Semi Condensed", "Segoe UI", system-ui, sans-serif;
   font-size: 16px;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
   grid-template-areas:
     "head      head  head"
     "alert     alert alert"
+    "bar       bar   bar"
     "standings mid   right";
 }
 .pb-root .pb-num { font-family: "Barlow Semi Condensed", "Segoe UI", sans-serif; font-weight: 700; letter-spacing: .01em; }
@@ -285,3 +286,64 @@
 .pb-plan__fxwarn.is-bad{background:rgba(255,80,80,.2);color:#ff9b9b;font-weight:700}
 .pb-plan__rows .is-done{opacity:.45;text-decoration:line-through}
 .pb-plan__rows .is-next{outline:1px solid rgba(92,176,255,.7);border-radius:6px}
+
+/* ===== Rediseño de lectura rápida: pit clear + combustible a repostar + última vuelta + clasificación ===== */
+.pb-root .pb-area-bar { grid-area: bar; }
+.pb-trackbar { display: flex; align-items: center; gap: 14px; height: 46px; padding: 0 14px; }
+.pb-trackbar__line { position: relative; flex: 1; height: 16px; border-radius: 8px; background: #1b2330; }
+.pb-trackbar__sec { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; letter-spacing: .12em; color: #5d6b80; pointer-events: none; }
+.pb-trackbar__tick { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #6f7f96; transform: translateX(-1px); }
+.pb-trackbar__sf { position: absolute; top: -7px; bottom: -7px; width: 5px; background: repeating-linear-gradient(#fff 0 5px, #0b0e13 5px 10px); border-radius: 1px; }
+.pb-trackbar__sf--start { left: calc(2% - 3px); } .pb-trackbar__sf--end { left: calc(98% - 2px); }
+.pb-bar-dot { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; }
+.pb-bar-dot.pb-dot--0 { background: var(--class-0); } .pb-bar-dot.pb-dot--1 { background: var(--class-1); } .pb-bar-dot.pb-dot--2 { background: var(--class-2); }
+.pb-bar-dot.pb-dot--3 { background: var(--class-3); } .pb-bar-dot.pb-dot--4 { background: var(--class-4); } .pb-bar-dot.pb-dot--5 { background: var(--class-5); }
+.pb-bar-dot--me { width: 22px; height: 22px; margin: -11px 0 0 -11px; background: var(--pb-me); border: 3px solid #fff; box-sizing: border-box; z-index: 3; box-shadow: 0 0 0 2px rgba(0,0,0,.6); }
+.pb-trackbar__info { flex: none; font-size: 16px; color: var(--pb-text-2); white-space: nowrap; }
+.pb-trackbar__info b { font-size: 20px; color: var(--pb-text); } .pb-trackbar__info small { font-size: 14px; }
+
+/* cabecera: lo que se mira primero es grande, lo demás baja de peso */
+.pb-hd__key b { font-size: 36px; }
+.pb-hd__cell.pb-hd__key { flex: 1.25 1 0; }
+.pb-hd__cell b { font-size: 26px; }
+.pb-hd__sector b { font-size: 20px; }
+
+/* tarjeta de parada: acción + repostar, después pit clear, después el resto */
+.pb-plan__hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.pb-plan__refuel { display: flex; flex-direction: column; align-items: flex-end; padding: 4px 12px; border-radius: 10px; background: rgba(255,181,71,.12); border: 1px solid rgba(255,181,71,.45); }
+.pb-plan__refuel b { font-size: 46px; line-height: 1; color: var(--pb-warn); } .pb-plan__refuel small { font-size: 18px; }
+.pb-plan__opts--big .pb-opt { padding: 9px 4px; } .pb-plan__opts--big .pb-opt b { font-size: 30px; } .pb-plan__opts--big .pb-opt small { font-size: 14px; font-weight: 600; }
+.pb-plan__kpis { grid-template-columns: repeat(3, 1fr); }
+.pb-plan__kpis .pb-kpi b { font-size: 21px; } .pb-plan__kpis .pb-kpi .pb-lbl { font-size: 11px; }
+
+/* clasificación: tu fila y la de los vecinos destacan; el resto se apaga */
+.app-root--free.pb-root .race-standings__row--far { opacity: .62; }
+.pb-root .race-standings__lic { opacity: .9; }
+.pb-root .race-standings__cell--stint, .pb-root .race-standings__cell--pit { opacity: .7; }
+
+/* columna derecha: rivales, neumáticos grandes, ajustes y reglas compactos */
+.pb-col--right .pb-tyrestrip { flex: 1 1 0; min-height: 0; justify-content: center; gap: 8px; padding: 10px 12px; }
+.pb-col--right .pb-tyrestrip__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: 16px; }
+.pb-col--right .pb-tyrestrip__grid > span { display: flex; align-items: baseline; justify-content: space-between; padding: 6px 10px; background: rgba(255,255,255,.04); border-radius: 8px; }
+.pb-col--right .pb-tyrestrip__grid b { font-size: 30px; }
+.pb-col--right .pb-setting { height: 34px; flex-direction: row; gap: 8px; } .pb-col--right .pb-setting b { font-size: 18px; }
+.pb-rules__off { display: none; }
+.pb-rules { padding: 6px 10px; }
+
+.pb-plan__hero .pb-plan__badge { width: 44px; height: 44px; font-size: 17px; border-width: 3px; }
+.pb-plan__hero .pb-plan__headline { font-size: 22px; white-space: nowrap; }
+.pb-plan__hero .pb-plan__sub { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.pb-plan__hero .pb-plan__top > div:last-child { min-width: 0; }
+.pb-plan__hero { margin-bottom: 2px; }
+.pb-plan__refuel b { font-size: 40px; }
+.app-root--free.pb-root .race-standings__row--far { opacity: .75; }
+.pb-plan__rows > div { padding: 3px 10px; font-size: 14px; }
+.pb-plan__kpis { margin-top: 8px; }
+.pb-plan__margin { margin-top: 6px; }
+
+.pb-plan__hero { grid-template-columns: minmax(0, 1fr) auto; }
+.pb-plan__hero .pb-plan__headline { font-size: 21px; white-space: normal; }
+.pb-plan__hero .pb-plan__sub { white-space: nowrap; }
+.pb-col--right .pb-tyrestrip { justify-content: flex-start; }
+.pb-col--right .pb-tyrestrip__grid { flex: 1; min-height: 0; grid-auto-rows: 1fr; }
+.pb-col--right .pb-tyrestrip__grid > span { align-items: center; }

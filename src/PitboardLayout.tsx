@@ -6,11 +6,11 @@ import type { StandingsRow } from "./types/standings";
 import { RaceStandingsWidgetContainer } from "./components/RaceStandingsWidgetContainer";
 import { PitboardHeader } from "./components/pitboard/PitboardHeader";
 import { AlertStrip } from "./components/pitboard/AlertStrip";
+import { TrackBar } from "./components/pitboard/TrackBar";
 import { PitPlanCard } from "./components/pitboard/PitPlanCard";
 import { RaceRulesCard } from "./components/pitboard/RaceRulesCard";
 import { TyresStrip } from "./components/pitboard/TyresStrip";
 import { RivalsRow } from "./components/pitboard/RivalsRow";
-import { TrackRing } from "./components/pitboard/TrackRing";
 import { CarSettings } from "./components/pitboard/CarSettings";
 import { StintPlannerCard } from "./components/pitboard/StintPlannerCard";
 import { DashboardFit } from "./components/pitboard/DashboardFit";
@@ -105,6 +105,20 @@ export const PitboardLayout: React.FC<PitboardLayoutProps> = ({ state, raceStand
           sessionFlags={flags}
         />
       </div>
+      {view === "strategy" && !state?.pitHelper && (
+        <div className="pb-area-bar">
+          <TrackBar
+            cars={state?.cars ?? []}
+            myPct={state?.lapDistPct ?? null}
+            classColorIndexById={state?.classColorIndexById}
+            sectorStarts={car?.sectorStarts}
+            trackTemp={state?.trackTemp ?? null}
+            airTemp={state?.airTemp ?? null}
+            rainChance={state?.rainChance ?? null}
+            center={center}
+          />
+        </div>
+      )}
       {view === "dashboard" && <div className="pb-view"><DashboardFit state={state} /></div>}
       {view === "planner" && <div className="pb-view"><StintPlannerCard state={state} /></div>}
       {view === "analysis" && <div className="pb-view"><AnalysisView /></div>}
@@ -115,7 +129,6 @@ export const PitboardLayout: React.FC<PitboardLayoutProps> = ({ state, raceStand
       </div>
       <div className="pb-col pb-col--mid">
         <PitPlanCard state={state} />
-        <TyresStrip tyres={car?.tyres ?? null} compound={car?.compound ?? null} />
       </div>
       <div className="pb-col pb-col--right">
         {state?.pitHelper ? (
@@ -123,18 +136,7 @@ export const PitboardLayout: React.FC<PitboardLayoutProps> = ({ state, raceStand
         ) : (
           <>
             <RivalsRow ahead={state?.relativeAhead ?? null} behind={state?.relativeBehind ?? null} cls={state?.classColorIndexById} />
-            <div className="pb-area-ring">
-              <TrackRing
-                cars={state?.cars ?? []}
-                myPct={state?.lapDistPct ?? null}
-                classColorIndexById={state?.classColorIndexById}
-                sectorStarts={car?.sectorStarts}
-                trackTemp={state?.trackTemp ?? null}
-                airTemp={state?.airTemp ?? null}
-                rainChance={state?.rainChance ?? null}
-                center={center}
-              />
-            </div>
+            <TyresStrip tyres={car?.tyres ?? null} compound={car?.compound ?? null} />
             <CarSettings car={car} />
           </>
         )}

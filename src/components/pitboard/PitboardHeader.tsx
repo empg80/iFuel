@@ -28,12 +28,12 @@ export const PitboardHeader: React.FC<Props> = ({ position, totalCars, timeRemai
   const dClass = delta == null ? "" : delta < 0 ? "pb-good" : delta > 0 ? "pb-bad" : "";
   return (
     <div className="pb-panel pb-hd">
-      {cell("Pos", <>{position ?? "–"}{totalCars ? <small>/{totalCars}</small> : null}</>, "pb-hd__pos")}
+      {cell("Pos", <>{position ?? "–"}{totalCars ? <small>/{totalCars}</small> : null}</>, "pb-hd__pos pb-hd__key")}
       {timeRemain != null && cell("Tiempo", clockStr(timeRemain))}
       {lapsRemain != null && cell("Restan", <>{lapsRemain}<small> v</small></>)}
       {timeRemain == null && lapsRemain == null && cell("Tiempo", "–")}
       {cell("Vuelta", <>{lap ?? "–"}{lapsTotal ? <small>/{lapsTotal}</small> : null}</>)}
-      {cell("Última", lapStr(lastLap))}
+      {cell("Última", lapStr(lastLap), "pb-hd__key")}
       {cell("Mejor", lapStr(bestLap), "pb-best")}
       {record != null && cell("Récord", lapStr(record))}
       {incidents != null && incidents >= 0 && cell("Inc", <>{incidents}<small>x</small></>, `pb-hd__inc${incidents >= 12 ? " pb-bad" : ""}`)}
