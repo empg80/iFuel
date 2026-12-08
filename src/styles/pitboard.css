@@ -180,3 +180,13 @@
   .race-standings__h-stint, .race-standings__h-pit, .race-standings__cell--stint, .race-standings__cell--pit { display: none; }
 }
 html:has(.pb-root), body:has(.pb-root) { overflow: hidden; }
+
+/* Avisos y sanciones sobre el badge del número (ahorra ancho en la columna del piloto) */
+.race-standings__cell--car { overflow: visible; }
+.race-standings__numwrap { position: relative; display: inline-block; }
+.race-standings__mark { position: absolute; right: -7px; font-style: normal; font-size: 8px; font-weight: 800; line-height: 1; padding: 1px 3px; border-radius: 4px; z-index: 2; letter-spacing: .02em; box-shadow: 0 0 0 1px rgba(0,0,0,.65); pointer-events: none; }
+.race-standings__mark--pit { top: -6px; background: #4da3ff; color: #06101c; }
+.race-standings__mark--pen { bottom: -6px; }
+.race-standings__mark--black { background: #000; color: #fff; box-shadow: 0 0 0 1px #fff; }
+.race-standings__mark--repair { background: #ff9f43; color: #1a0f00; }
+.race-standings__mark--warn { background: #ffe066; color: #1a1400; }

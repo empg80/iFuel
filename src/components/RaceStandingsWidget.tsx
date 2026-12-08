@@ -31,11 +31,11 @@ function formatInterval(row: StandingsRow, ahead: StandingsRow | undefined): str
   return `+${g < 100 ? g.toFixed(1) : Math.round(g)}`;
 }
 
-const PENALTY: Record<string, { txt: string; cls: string; title: string }> = {
-  black: { txt: "⚑ NEGRA", cls: "black", title: "Bandera negra (sanción)" },
-  dq: { txt: "DQ", cls: "black", title: "Descalificado" },
-  repair: { txt: "⚑ NARANJA", cls: "repair", title: "Bandera naranja: reparar" },
-  warn: { txt: "⚑ AVISO", cls: "warn", title: "Bandera negra y blanca: aviso" },
+const PENALTY: Record<string, { txt: string; mark: string; cls: string; title: string }> = {
+  black: { mark: "⚑", txt: "⚑ NEGRA", cls: "black", title: "Bandera negra (sanción)" },
+  dq: { mark: "DQ", txt: "DQ", cls: "black", title: "Descalificado" },
+  repair: { mark: "⚑", txt: "⚑ NARANJA", cls: "repair", title: "Bandera naranja: reparar" },
+  warn: { mark: "!", txt: "⚑ AVISO", cls: "warn", title: "Bandera negra y blanca: aviso" },
 };
 
 function formatPit(sec: number | null): string {
@@ -171,17 +171,15 @@ export function RaceStandingsWidget({
                       </span>
                     )}
                     <span className="race-standings__cell race-standings__cell--car">
-                      <span className={clsx("class-badge", `class-badge--${classColorIndex}`)}>{row.carNumber}</span>
+                      <span className="race-standings__numwrap">
+                        <span className={clsx("class-badge", `class-badge--${classColorIndex}`)}>{row.carNumber}</span>
+                        {row.inPit && <i className="race-standings__mark race-standings__mark--pit" title="En boxes">PIT</i>}
+                        {row.penalty && <i className={clsx("race-standings__mark race-standings__mark--pen", `race-standings__mark--${PENALTY[row.penalty].cls}`)} title={PENALTY[row.penalty].title}>{PENALTY[row.penalty].mark}</i>}
+                      </span>
                     </span>
                     <span className="race-standings__cell race-standings__cell--driver">
                       {isMe && <span className="race-standings__me-mark" aria-hidden="true">▶</span>}
                       <span className="race-standings__name">{shortDriverName(row.driverName)}</span>
-                      {row.inPit && <span className="race-standings__tag race-standings__tag--pit" title="En boxes">PIT</span>}
-                      {row.penalty && (
-                        <span className={clsx("race-standings__tag", `race-standings__tag--${PENALTY[row.penalty].cls}`)} title={PENALTY[row.penalty].title}>
-                          {PENALTY[row.penalty].txt}
-                        </span>
-                      )}
                     </span>
                     <span className="race-standings__cell race-standings__cell--tyre">
                       {(() => {
