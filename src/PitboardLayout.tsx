@@ -6,6 +6,7 @@ import type { StandingsRow } from "./types/standings";
 import { RaceStandingsWidgetContainer } from "./components/RaceStandingsWidgetContainer";
 import { PitboardHeader } from "./components/pitboard/PitboardHeader";
 import { AlertStrip } from "./components/pitboard/AlertStrip";
+import { LastLapsCard } from "./components/pitboard/LastLapsCard";
 import { TrackBar } from "./components/pitboard/TrackBar";
 import { PitPlanCard } from "./components/pitboard/PitPlanCard";
 import { RaceRulesCard } from "./components/pitboard/RaceRulesCard";
@@ -136,6 +137,7 @@ export const PitboardLayout: React.FC<PitboardLayoutProps> = ({ state, raceStand
         ) : (
           <>
             <RivalsRow ahead={state?.relativeAhead ?? null} behind={state?.relativeBehind ?? null} cls={state?.classColorIndexById} />
+            <LastLapsCard state={state} />
             <TyresStrip tyres={car?.tyres ?? null} compound={car?.compound ?? null} />
             <CarSettings car={car} />
           </>

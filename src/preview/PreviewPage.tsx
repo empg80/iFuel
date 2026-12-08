@@ -19,6 +19,7 @@ const hist = (base: number, n: number) =>
   Array.from({ length: n }, (_, i) => ({
     lapNumber: i + 1,
     fuelUsed: base + Math.sin(i * 1.7) * 0.05 + (i % 5 === 3 ? 0.11 : 0),
+    lapTime: 106.91 + [0.61, 0.85, 0, 0.33, 0.6][i % 5],
   }));
 
 function fuelProps(kind: "calm" | "warn" | "crit"): FuelWidgetProps {

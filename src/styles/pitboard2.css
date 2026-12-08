@@ -322,10 +322,6 @@
 .pb-root .race-standings__cell--stint, .pb-root .race-standings__cell--pit { opacity: .7; }
 
 /* columna derecha: rivales, neumáticos grandes, ajustes y reglas compactos */
-.pb-col--right .pb-tyrestrip { flex: 1 1 0; min-height: 0; justify-content: center; gap: 8px; padding: 10px 12px; }
-.pb-col--right .pb-tyrestrip__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: 16px; }
-.pb-col--right .pb-tyrestrip__grid > span { display: flex; align-items: baseline; justify-content: space-between; padding: 6px 10px; background: rgba(255,255,255,.04); border-radius: 8px; }
-.pb-col--right .pb-tyrestrip__grid b { font-size: 30px; }
 .pb-col--right .pb-setting { height: 34px; flex-direction: row; gap: 8px; } .pb-col--right .pb-setting b { font-size: 18px; }
 .pb-rules__off { display: none; }
 .pb-rules { padding: 6px 10px; }
@@ -344,6 +340,13 @@
 .pb-plan__hero { grid-template-columns: minmax(0, 1fr) auto; }
 .pb-plan__hero .pb-plan__headline { font-size: 21px; white-space: normal; }
 .pb-plan__hero .pb-plan__sub { white-space: nowrap; }
-.pb-col--right .pb-tyrestrip { justify-content: flex-start; }
-.pb-col--right .pb-tyrestrip__grid { flex: 1; min-height: 0; grid-auto-rows: 1fr; }
-.pb-col--right .pb-tyrestrip__grid > span { align-items: center; }
+.pb-col--right .pb-tyrestrip { flex: none; padding: 6px 12px; opacity: .8; }
+.pb-lastlaps { flex: 1 1 0; min-height: 0; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.pb-lastlaps__list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; justify-content: space-evenly; }
+.pb-lastlaps__row { display: grid; grid-template-columns: 40px 1fr 64px 72px; align-items: center; gap: 6px; padding: 0 8px; flex: 1; max-height: 56px; border-radius: 8px; background: rgba(255,255,255,.04); font-size: 17px; }
+.pb-lastlaps__row.is-last { background: rgba(77,163,255,.14); outline: 1px solid rgba(77,163,255,.5); }
+.pb-lastlaps__row.is-last b { font-size: 26px; }
+.pb-lastlaps__row b { font-size: 21px; } .pb-lastlaps__n { color: var(--pb-text-2); font-size: 14px; }
+.pb-lastlaps__row > span:nth-child(3), .pb-lastlaps__row > span:nth-child(4) { text-align: right; }
+.pb-lastlaps__row small { font-size: 12px; color: var(--pb-text-2); }
+.pb-lastlaps__empty { color: var(--pb-text-2); font-size: 14px; margin: auto; }
