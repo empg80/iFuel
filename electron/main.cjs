@@ -1144,6 +1144,12 @@ const updateCheck = require("./updateCheck.cjs");
 const updateSettingsPath = path.join(app.getPath("userData"), "update-settings.json");
 const updateSettings = { auto: true, betas: true, lastNotified: "" };
 let availableUpdate = null;
+// Actualización automática (solo versión instalada con el instalador): descarga y se instala al cerrar
+const selfUpdate = require("./selfUpdate.cjs");
+const installedBuild = app.isPackaged && selfUpdate.isInstalledBuild({ productName: "iFuel" });
+let selfUpdater = null;
+let selfState = { phase: "idle" };
+let manualPending = false;
 let updateTimer = null;
 let updateFirstTimer = null;
 
@@ -1163,7 +1169,56 @@ function openUpdatePage() {
   if (availableUpdate) shell.openExternal(updateCheck.releaseUrl(availableUpdate.tag)).catch(() => {});
 }
 
+function onSelfUpdateState(st) {
+  selfState = st;
+  if (st.phase === "available") availableUpdate = { tag: `v${st.version}`, version: st.version, prerelease: false, notes: "" };
+  if (st.phase === "ready") availableUpdate = { tag: `v${st.version}`, version: st.version, prerelease: false, notes: "", ready: true };
+  createMenu();
+  refreshTray();
+  const manual = manualPending;
+  if (st.phase === "none") {
+    if (manual) dialog.showMessageBox({ type: "info", title: "iFuel", buttons: ["Cerrar"], message: "Tienes la última versión.", detail: `Versión instalada: v${app.getVersion()}` }).catch(() => {});
+    manualPending = false;
+  } else if (st.phase === "available") {
+    if (manual) dialog.showMessageBox({ type: "info", title: "iFuel", buttons: ["Cerrar"], message: `Hay una versión nueva: v${st.version}`, detail: "Se está descargando en segundo plano. Cuando termine te avisaré; se instala al cerrar iFuel." }).catch(() => {});
+  } else if (st.phase === "ready") {
+    manualPending = false;
+    if (manual) {
+      dialog.showMessageBox({
+        type: "info", title: "iFuel", buttons: ["Reiniciar e instalar ahora", "Instalar al cerrar iFuel"], defaultId: 1, cancelId: 1,
+        message: `La versión v${st.version} está lista`,
+        detail: "No lo hagas en mitad de una carrera: si eliges instalar al cerrar, se actualizará solo la próxima vez que cierres iFuel.",
+      }).then((r) => { if (r.response === 0) selfUpdater?.installNow(); }).catch(() => {});
+    } else if (Notification.isSupported()) {
+      const n = new Notification({ title: "iFuel: actualización lista", body: `La v${st.version} se instalará al cerrar iFuel. Haz clic para reiniciar e instalar ahora.` });
+      n.on("click", () => selfUpdater?.installNow());
+      n.show();
+    }
+  } else if (st.phase === "error") {
+    // Si la descarga automática falla, se recurre al aviso con enlace (nivel 1)
+    const wasManual = manualPending;
+    manualPending = false;
+    runLinkUpdateCheck({ manual: wasManual });
+  }
+}
+
 async function runUpdateCheck({ manual }) {
+  if (installedBuild) {
+    if (!selfUpdater) {
+      try {
+        selfUpdater = selfUpdate.createSelfUpdater({ autoUpdater: require("electron-updater").autoUpdater, onState: onSelfUpdateState, logger: (m) => console.log(m) });
+      } catch (err) {
+        console.log(`[iFuel] electron-updater no disponible: ${err?.message ?? err}`);
+        return runLinkUpdateCheck({ manual });
+      }
+    }
+    manualPending = manual;
+    return selfUpdater.check({ betas: updateSettings.betas });
+  }
+  return runLinkUpdateCheck({ manual });
+}
+
+async function runLinkUpdateCheck({ manual }) {
   const res = await updateCheck.checkForUpdate({ currentVersion: app.getVersion(), includePrereleases: updateSettings.betas });
   availableUpdate = res.ok ? res.update : availableUpdate;
   createMenu();
@@ -1348,8 +1403,10 @@ function buildMenuTemplate() {
       ],
     },
     ...(availableUpdate ? [{
-      label: `⬆ Actualización disponible: v${availableUpdate.version}`,
-      submenu: [{ label: "Abrir página de descarga", click: () => openUpdatePage() }],
+      label: availableUpdate.ready ? `⬆ v${availableUpdate.version} lista` : selfState.phase === "downloading" ? `⬆ Descargando v${availableUpdate.version} (${selfState.percent ?? 0} %)` : `⬆ Actualización disponible: v${availableUpdate.version}`,
+      submenu: availableUpdate.ready
+        ? [{ label: "Reiniciar e instalar ahora", click: () => selfUpdater?.installNow() }, { label: "Se instalará al cerrar iFuel", enabled: false }]
+        : installedBuild ? [{ label: "Descargando en segundo plano…", enabled: false }] : [{ label: "Abrir página de descarga", click: () => openUpdatePage() }],
     }] : []),
     ...(find("Prueba BETA") ? [find("Prueba BETA")] : []),
   ];

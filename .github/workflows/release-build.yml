@@ -1,0 +1,52 @@
+# Al publicar una Release en GitHub, compila en Windows el instalador (NSIS), el zip portable y los ficheros
+# de actualización automática (latest.yml y .blockmap) y los adjunta a esa misma Release.
+# El tag y la Release los sigue creando Kike a mano; este flujo solo añade los ficheros.
+name: Compilar y adjuntar instalador
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de la Release a la que adjuntar los ficheros (p. ej. v0.1.6)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ github.event.release.tag_name || github.event.inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Comprobar que el tag coincide con la versión de package.json
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if [ "v$V" != "$TAG" ]; then echo "El tag $TAG no coincide con package.json ($V)"; exit 1; fi
+
+      - run: npm ci
+      - run: npm ci --prefix iFuel-telemetry-node
+      - name: Compilar instalador, zip y latest.yml
+        run: npm run dist:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Adjuntar a la Release
+        shell: bash
+        run: |
+          gh release upload "$TAG" release/iFuel-Setup-*.exe release/iFuel-Setup-*.exe.blockmap release/latest.yml release/iFuel-*-win-x64.zip --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
