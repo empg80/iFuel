@@ -1008,3 +1008,11 @@
 .race-standings__lic i { font-style: normal; font-weight: 700; opacity: .92; padding-left: 4px; border-left: 1px solid currentColor; border-left-color: color-mix(in srgb, currentColor 40%, transparent); }
 .race-standings__lic--none { background: transparent; color: var(--ov-text-2); box-shadow: none; }
 .race-standings__sof { font-weight: 700; letter-spacing: 0.06em; color: var(--ov-text-2, #a4adbd); text-transform: none; }
+
+/* ---- Relative: licencia + iRating junto al piloto ---- */
+.relative-driver-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.relative-driver-row--right { justify-content: flex-end; }
+.relative-driver-row .relative-driver { flex: 0 1 auto; min-width: 0; }
+.relative-driver-row .driver-lic,
+.relative-ontrack__sub .driver-lic { flex: 0 0 auto; font-size: 11px; }
+.pb-rv__lic { margin-right: 6px; font-size: 0.8em; }

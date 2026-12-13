@@ -19,3 +19,9 @@ export function licenseBadge(licClass?: string | null, sr?: number | null, color
   const bg = color && /^#[0-9a-f]{6}$/i.test(color) ? color : FALLBACK[cls] ?? "#5b6577";
   return { text: `${cls ? cls[0] : ""} ${sr.toFixed(2)}`.trim(), bg, fg: readableOn(bg) };
 }
+
+/** iRating compacto: 1850 → "1.9k"; sin dato → "–". */
+export function formatIRating(ir?: number | null): string {
+  if (ir == null || !Number.isFinite(ir) || ir <= 0) return "–";
+  return ir >= 1000 ? `${(ir / 1000).toFixed(1)}k` : String(Math.round(ir));
+}

@@ -1,6 +1,10 @@
 export type RelativeCar = {
   carNum: number | string | null;
   driverName?: string | null;
+  iRating?: number | null;
+  licClass?: string | null;
+  safetyRating?: number | null;
+  licColor?: string | null;
   position?: number | null;
   gapSeconds: number | null;
   lastLap: number | null;
@@ -13,6 +17,10 @@ export type RelativeCar = {
 export type OnTrackCar = {
   carNum: number | string | null;
   driverName?: string | null;
+  iRating?: number | null;
+  licClass?: string | null;
+  safetyRating?: number | null;
+  licColor?: string | null;
   gapSeconds: number | null;
   lapsDiff: number | null;
   classId?: number | null;

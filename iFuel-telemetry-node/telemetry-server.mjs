@@ -584,7 +584,8 @@ if (driverIdx >= 0 && carIdxLapDistPct.length > 0) {
         const last = carIdxLastLapTime[idx] ?? 0;
         const best = carIdxBestLapTime[idx] ?? 0;
         const carNum = carIdxNumberMap[idx] ?? null;
-        const driverName = drivers.find((d) => d.CarIdx === idx)?.UserName ?? null;
+        const drv = drivers.find((d) => d.CarIdx === idx);
+        const driverName = drv?.UserName ?? null;
         const globalDist = lapIdx + pct;
         const classId = carIdxClass[idx] ?? null;
         const speed = carSpeeds[idx] ?? null; // null = desconocida (no es "parado")
@@ -597,6 +598,8 @@ if (driverIdx >= 0 && carIdxLapDistPct.length > 0) {
           est,
           carNum,
           driverName,
+          iRating: drv?.IRating > 0 ? drv.IRating : null,
+          ...parseLicense(drv), // licClass, safetyRating, licColor
           lapIdx,
           pct,
           posClass,
@@ -801,6 +804,10 @@ if (driverIdx >= 0 && carIdxLapDistPct.length > 0) {
             ? {
                 carNum: aheadCar.carNum,
                 driverName: aheadCar.driverName ?? null,
+                iRating: aheadCar.iRating ?? null,
+                licClass: aheadCar.licClass ?? null,
+                safetyRating: aheadCar.safetyRating ?? null,
+                licColor: aheadCar.licColor ?? null,
                 position: aheadCar.posClass || null,
                 classId: aheadCar.classId,
                 classPosition: aheadCar.posClass || null,
@@ -817,6 +824,10 @@ if (driverIdx >= 0 && carIdxLapDistPct.length > 0) {
             ? {
                 carNum: behindCar.carNum,
                 driverName: behindCar.driverName ?? null,
+                iRating: behindCar.iRating ?? null,
+                licClass: behindCar.licClass ?? null,
+                safetyRating: behindCar.safetyRating ?? null,
+                licColor: behindCar.licColor ?? null,
                 position: behindCar.posClass || null,
                 classId: behindCar.classId,
                 classPosition: behindCar.posClass || null,
@@ -890,6 +901,10 @@ if (driverIdx >= 0 && carIdxLapDistPct.length > 0) {
             ? {
                 carNum: onTrackAhead.carNum,
                 driverName: onTrackAhead.driverName ?? null,
+                iRating: onTrackAhead.iRating ?? null,
+                licClass: onTrackAhead.licClass ?? null,
+                safetyRating: onTrackAhead.safetyRating ?? null,
+                licColor: onTrackAhead.licColor ?? null,
                 classId: onTrackAhead.classId,
                 classPosition: onTrackAhead.posClass || null,
                 gapSeconds: aheadOnTrackGap,
@@ -901,6 +916,10 @@ if (driverIdx >= 0 && carIdxLapDistPct.length > 0) {
             ? {
                 carNum: onTrackBehind.carNum,
                 driverName: onTrackBehind.driverName ?? null,
+                iRating: onTrackBehind.iRating ?? null,
+                licClass: onTrackBehind.licClass ?? null,
+                safetyRating: onTrackBehind.safetyRating ?? null,
+                licColor: onTrackBehind.licColor ?? null,
                 classId: onTrackBehind.classId,
                 classPosition: onTrackBehind.posClass || null,
                 gapSeconds: behindOnTrackGap,

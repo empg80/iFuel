@@ -8,6 +8,7 @@ import {
 } from "../utils/relativeFormat";
 import { ClassBadge } from "./ClassBadge";
 import { ClassLegend } from "./ClassLegend";
+import { DriverLic } from "./DriverLic";
 
 // "Nombre Apellido Segundo" -> "N. Apellido Segundo" (cabe mejor en el overlay)
 type RelativeWidgetProps = {
@@ -101,6 +102,7 @@ export const RelativeWidget = React.memo(function RelativeWidget({
           <span className="relative-driver" title={car.driverName ?? undefined}>
             {shortDriverName(car.driverName) || "\u00a0"}
           </span>
+          <DriverLic car={car} />
           <span className={`relative-ontrack__laps ${colorClass}`}>
             {car.lapsDiff == null
               ? ""
@@ -136,8 +138,11 @@ export const RelativeWidget = React.memo(function RelativeWidget({
               {formatGap(behind?.gapSeconds ?? null)}
             </span>
           </div>
-          <div className="relative-driver" title={behind?.driverName ?? undefined}>
-            {shortDriverName(behind?.driverName) || "\u00a0"}
+          <div className="relative-driver-row">
+            <span className="relative-driver" title={behind?.driverName ?? undefined}>
+              {shortDriverName(behind?.driverName) || "\u00a0"}
+            </span>
+            <DriverLic car={behind} />
           </div>
         </div>
 
@@ -164,11 +169,14 @@ export const RelativeWidget = React.memo(function RelativeWidget({
               />
             </span>
           </div>
-          <div
-            className="relative-driver relative-driver--right"
-            title={ahead?.driverName ?? undefined}
-          >
-            {shortDriverName(ahead?.driverName) || "\u00a0"}
+          <div className="relative-driver-row relative-driver-row--right">
+            <span
+              className="relative-driver relative-driver--right"
+              title={ahead?.driverName ?? undefined}
+            >
+              {shortDriverName(ahead?.driverName) || "\u00a0"}
+            </span>
+            <DriverLic car={ahead} />
           </div>
         </div>
       </div>

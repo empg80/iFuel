@@ -354,3 +354,7 @@
 /* Avisos dentro del badge: separados del número */
 .pb-root .class-badge--flag { justify-content: space-between; gap: 0; padding: 0 3px 0 6px; }
 .pb-root .class-badge--flag .race-standings__mark { margin-left: 4px; }
+
+/* Licencia + iRating del rival en las tarjetas del layout libre */
+.bc__lic, .bc-ot__lic { flex: 0 0 auto; font-size: 11px; }
+.bc-wrap { width: 380px; }

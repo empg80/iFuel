@@ -1,6 +1,7 @@
 import React from "react";
 import type { RelativeCar } from "../../types/relative";
 import { ClassBadge } from "../ClassBadge";
+import { DriverLic } from "../DriverLic";
 
 const short = (n?: string | null) => {
   if (!n) return "";
@@ -21,7 +22,7 @@ const Rival: React.FC<{ side: "ahead" | "behind"; car: RelativeCar; cls?: Record
         <span className="pb-rv__car"><b className="pb-num">{car?.carNum ?? "--"}</b><ClassBadge small classId={car?.classId ?? null} classPosition={car?.classPosition ?? null} classColorIndexById={cls} /></span>
         <b className="pb-num pb-rv__gap">{gap(car?.gapSeconds)}<small>s</small></b>
       </div>
-      <div className="pb-rv__sub">{short(car?.driverName) || " "}{trend ? ` · ${trend} ${Math.abs(d ?? 0).toFixed(2)}` : ""}</div>
+      <div className="pb-rv__sub"><DriverLic car={car} className="pb-rv__lic" />{short(car?.driverName) || " "}{trend ? ` · ${trend} ${Math.abs(d ?? 0).toFixed(2)}` : ""}</div>
     </div>
   );
 };

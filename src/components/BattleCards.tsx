@@ -2,6 +2,7 @@ import { shortDriverName } from "../utils/driverName";
 import React from "react";
 import type { RelativeCar, OnTrackCar } from "../types/relative";
 import { ClassBadge } from "./ClassBadge";
+import { DriverLic } from "./DriverLic";
 
 type Props = {
   ahead: RelativeCar;
@@ -26,6 +27,7 @@ const Card: React.FC<{ side: "ahead" | "behind"; car: RelativeCar; cls?: Record<
       <b className="bc__num">{car?.carNum ?? "--"}</b>
       <ClassBadge small classId={car?.classId ?? null} classPosition={car?.classPosition ?? null} classColorIndexById={cls} />
       <span className="bc__name">{shortDriverName(car?.driverName)}</span>
+      <DriverLic car={car} className="bc__lic" />
       <b className="bc__gap">{gap(car?.gapSeconds)}<small>s</small></b>
     </div>
   );
@@ -43,6 +45,7 @@ const OnTrackRow: React.FC<{ side: "ahead" | "behind"; car: OnTrackCar | null; c
     <div className={`bc-ot__row${d != null && d !== 0 ? (d > 0 ? " bc-ot__row--more" : " bc-ot__row--less") : ""}`}>
       <span className="bc-ot__where">{side === "ahead" ? "▲ Delante" : "▼ Detrás"}</span>
       <b className="bc-ot__car" style={ci != null ? { background: `var(--class-${ci})` } : undefined}>#{car.carNum}</b>
+      <DriverLic car={car} className="bc-ot__lic" />
       <span className="bc-ot__gap">{gap(car.gapSeconds)} s</span>
       <span className="bc-ot__laps">{lapsText(d)}</span>
     </div>
