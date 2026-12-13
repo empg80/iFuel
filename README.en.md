@@ -37,11 +37,13 @@ Made by [Racing Day](https://www.youtube.com/@RacingDaySimracing) (sim racing, r
 
 **Requirements:** 64-bit Windows 10/11 and iRacing on the same PC. You do not need Node.js or anything else.
 
-1. Download `iFuel-<version>-win-x64.zip` from [Releases](https://github.com/empg80/iFuel/releases).
-2. Extract the zip into a folder of your own (for example `C:\Programs\iFuel`).
-3. Run `iFuel.exe`.
+**Installer (recommended):** download `iFuel-Setup-<version>.exe` from [Releases](https://github.com/empg80/iFuel/releases), run it and keep the default folder (per-user install). The installed version updates itself.
+
+**Portable:** download `iFuel-<version>-win-x64.zip`, extract it into a folder of your own (for example `C:\Programs\iFuel`) and run `iFuel.exe`. The portable version only notifies you about new releases.
 
 Windows may show a **SmartScreen** warning ("Windows protected your PC") because the app is not code-signed yet. Click **More info → Run anyway**. You can verify the zip with the SHA-256 published with each release.
+
+> **Windows 11 notice:** if "Smart App Control" blocks the installer (the executables are not signed yet), you need to turn it off in Windows Security → App & browser control. We are working on getting a digital signature to avoid this.
 
 ---
 
