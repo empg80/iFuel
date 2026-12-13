@@ -1,7 +1,7 @@
 {
   "name": "ifuel",
   "private": true,
-  "version": "0.1.6",
+  "version": "0.1.7",
   "license": "MIT",
   "type": "module",
   "main": "electron/main.cjs",
@@ -94,6 +94,7 @@
     "nsis": {
       "oneClick": false,
       "perMachine": false,
+      "allowElevation": false,
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false,
       "artifactName": "iFuel-Setup-${version}.${ext}",
