@@ -25,6 +25,27 @@ function audio(): AudioContext | null {
   }
 }
 
+/** Cue del rejoin: dos notas ascendentes = entra ya; dos graves repetidas = no entres. */
+export function playRejoinCue(kind: "go" | "bad", volume: number) {
+  const a = audio();
+  if (!a) return;
+  const note = (freq: number, at: number, dur = 0.13) => {
+    const osc = a.createOscillator();
+    const gain = a.createGain();
+    osc.type = kind === "bad" ? "triangle" : "sine";
+    osc.frequency.value = freq;
+    const t0 = a.currentTime + at;
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(volume * 0.5, t0 + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain).connect(a.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  };
+  if (kind === "go") { note(660, 0); note(990, 0.14); }
+  else { note(300, 0); note(300, 0.17); }
+}
+
 /** Pitido corto por el lado del coche (estéreo): izquierda grave-izq, derecha agudo-der, ambos = doble. */
 export function playTone(side: Side, volume: number) {
   const a = audio();

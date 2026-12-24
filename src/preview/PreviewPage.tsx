@@ -1,5 +1,6 @@
 // Vista previa de los overlays con datos simulados (solo en builds con VITE_PREVIEW=1).
 // Uso: iFuel/dist-preview/index.html#/preview?scene=calm|warn|crit|full|compare|edge|replay|container
+import { RejoinWidget } from "../components/RejoinWidget";
 import React from "react";
 import { useSearchParams } from "react-router-dom";
 import { Backdrop } from "./Backdrop";
@@ -115,6 +116,18 @@ const at = (style: React.CSSProperties, child: React.ReactNode) => (
 );
 
 function Scene({ scene }: { scene: string }) {
+  if (scene === "rejoin") {
+    const mk = (state: "bad" | "wait" | "go", extra: object) => ({ state, carNum: "27", etaSec: null, waitSec: 0, freeSec: 0, danger: [], ...extra });
+    return (
+      <div className="rj-prev" style={{ display: "flex", gap: 24, padding: 36, flexWrap: "wrap" }}>
+        <style>{".rj-prev .rejoin{position:relative !important;left:auto !important;top:auto !important}"}</style>
+        <RejoinWidget rejoin={mk("bad", { etaSec: 1.8, waitSec: 4, danger: [{ from: 0, to: 3.8 }, { from: 7.4, to: 9 }] })} />
+        <RejoinWidget rejoin={mk("wait", { etaSec: 4, waitSec: 4, freeSec: 5, danger: [{ from: 0, to: 4 }, { from: 9, to: 10.6 }] })} />
+        <RejoinWidget rejoin={mk("go", { carNum: null, freeSec: 6, danger: [{ from: 7.4, to: 9 }] })} />
+        <RejoinWidget rejoin={mk("wait", { carNum: null, waitSec: null, danger: [{ from: 0, to: 12 }] })} />
+      </div>
+    );
+  }
   if (scene === "pitboard") {
     const wave = (n: number, f: (i: number) => number) => Array.from({ length: n }, (_, i) => Math.max(0, Math.min(100, Math.round(f(i)))));
     const names47 = ["Alonso Pérez", "Marcus Eriksen-Larsen", "Jean-Baptiste Dubois", "Kimi Tanaka", "Pablo Ruiz", "Liam O Connor", "Sergio Hernández"];
@@ -135,6 +148,13 @@ function Scene({ scene }: { scene: string }) {
       pitClearAir: { suggestedLap: 16, nowScore: 0, nextPitLap: 16, pitLossSeconds: 45, pitLossMeasured: true, windowStatus: "window", litersNeeded: 27.5, options: [{ lap: 15, trafficScore: 2 }, { lap: 16, trafficScore: 0 }, { lap: 17, trafficScore: 1 }] },
       fastTraffic: { carNum: "7", classId: 4029, gapSeconds: 6.2, catchInSeconds: 24, count: 2 },
       weather: { state: "risk", precip: 0, wetness: 1, skies: 3, humidity: 70, windKph: 14, windDir: 1.2 },
+      rejoin: (() => {
+        const q = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("rejoin");
+        if (q === "bad") return { state: "bad" as const, carNum: "27", etaSec: 1.8, waitSec: 4, freeSec: 0, danger: [{ from: 0, to: 3.8 }, { from: 7.4, to: 9 }] };
+        if (q === "wait") return { state: "wait" as const, carNum: "27", etaSec: 4, waitSec: 4, freeSec: 5, danger: [{ from: 0, to: 4 }, { from: 9, to: 10.6 }] };
+        if (q === "go") return { state: "go" as const, carNum: null, etaSec: null, waitSec: 0, freeSec: 6, danger: [{ from: 7.4, to: 9 }] };
+        return null;
+      })(),
       pitHelper: new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("pit") ? { speedKph: 71, limitKph: 60, overKph: 11, limiterOn: true, boxDistM: 85, status: "speeding" } : null,
       standings: big, playerCarNumber: "8", isReplayPlaying: false, lapDistPct: 0.72, onPitRoad: false,
       cars: [["7", 0.12, 60, 3, 4011, 0], ["8", 0.31, 60, 3, 4011, 0], ["33", 0.55, 60, 3, 4011, 0], ["62", 0.81, 55, 3, 2523, 0], ["19", 0.93, 55, 3, 2523, 0], ["91", 0.66, 60, 3, 4011, 0]],

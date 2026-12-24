@@ -36,6 +36,7 @@ import { emitSpotter } from "./spotter/bus";
 import type { FastTraffic } from "./types/fastTraffic";
 import type { Weather } from "./types/weather";
 import type { PitHelper } from "./types/pitHelper";
+import type { Rejoin } from "./types/rejoin";
 type YellowWarning = {
   active: boolean;
   distanceMeters: number | null;
@@ -126,6 +127,7 @@ type RawMessage = {
   fastTraffic?: FastTraffic | null;
   weather?: Weather | null;
   pitHelper?: PitHelper | null;
+  rejoin?: Rejoin | null;
   trackHistory?: { best: { race?: number; quali?: number; practice?: number }; fuelPerLap: number | null } | null;
   pitClearAir?: PitClearAir;
   standings?: StandingsRowPayload[];
@@ -235,6 +237,7 @@ export type IfuelState = {
   fastTraffic?: FastTraffic | null;
   weather?: Weather | null;
   pitHelper?: PitHelper | null;
+  rejoin?: Rejoin | null;
   trackHistory?: { best: { race?: number; quali?: number; practice?: number }; fuelPerLap: number | null } | null;
   pitClearAir?: PitClearAir;
   standings?: StandingsRow[];
@@ -381,6 +384,7 @@ export function useIfuelWebSocket(url: string, options: IfuelOptions = {}) {
             fastTraffic,
             weather,
             pitHelper,
+            rejoin,
             trackHistory,
             pitClearAir,
             standings: standingsRaw,
@@ -785,6 +789,7 @@ export function useIfuelWebSocket(url: string, options: IfuelOptions = {}) {
             fastTraffic: fastTraffic ?? null,
             weather: weather ?? null,
             pitHelper: pitHelper ?? null,
+            rejoin: rejoin ?? null,
             trackHistory: trackHistory ?? null,
             fuelPlan: fuelPlan ?? null,
             rivalPits: rivalPits ?? null,

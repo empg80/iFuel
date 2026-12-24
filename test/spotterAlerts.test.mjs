@@ -71,3 +71,44 @@ test("lluvia: riesgo, empieza, deja de llover; se puede silenciar", () => {
   r = alertsFor(initialAlertMemory(), { weatherState: "raining", muted: ["rain"], nowMs: 3 });
   assert.deepEqual(r.say, []);
 });
+
+test("rejoin: habla una vez por estado, con espera al cambiar, y 'No entres' es urgente", () => {
+  let r = alertsFor(initialAlertMemory(), { rejoin: { state: "wait", carNum: "27" }, nowMs: 0 });
+  assert.deepEqual(r.say, []); // aún no ha aguantado el mínimo
+  r = alertsFor(r.mem, { rejoin: { state: "wait", carNum: "27" }, nowMs: 400 });
+  assert.deepEqual(r.say, ["Espera, viene el 27"]);
+  assert.equal(r.cue, null);
+  r = alertsFor(r.mem, { rejoin: { state: "wait", carNum: "27" }, nowMs: 900 });
+  assert.deepEqual(r.say, []); // no repite
+  r = alertsFor(r.mem, { rejoin: { state: "go", carNum: null }, nowMs: 1000 });
+  r = alertsFor(r.mem, { rejoin: { state: "go", carNum: null }, nowMs: 1500 });
+  assert.deepEqual(r.say, []); // cambio: espera 1 s para no oscilar
+  r = alertsFor(r.mem, { rejoin: { state: "go", carNum: null }, nowMs: 2100 });
+  assert.deepEqual(r.say, ["Entra ya"]);
+  assert.equal(r.cue, "go");
+  r = alertsFor(r.mem, { rejoin: { state: "bad", carNum: "8" }, nowMs: 2200 });
+  r = alertsFor(r.mem, { rejoin: { state: "bad", carNum: "8" }, nowMs: 3300 });
+  assert.deepEqual(r.say, ["No entres"]);
+  assert.equal(r.urgent, "No entres");
+  assert.equal(r.cue, "bad");
+});
+
+test("rejoin: sin número dice solo Espera; al volver a pista se reinicia y 'linger' no se anuncia", () => {
+  let r = alertsFor(initialAlertMemory(), { rejoin: { state: "wait", carNum: null }, nowMs: 0 });
+  r = alertsFor(r.mem, { rejoin: { state: "wait", carNum: null }, nowMs: 400 });
+  assert.deepEqual(r.say, ["Espera"]);
+  r = alertsFor(r.mem, { rejoin: { state: "go", carNum: null, linger: true }, nowMs: 5000 });
+  assert.deepEqual(r.say, []);
+  r = alertsFor(r.mem, { rejoin: null, nowMs: 6000 });
+  assert.equal(r.mem.rejoinSpoken, null);
+  r = alertsFor(r.mem, { rejoin: { state: "wait", carNum: "3" }, nowMs: 7000 });
+  r = alertsFor(r.mem, { rejoin: { state: "wait", carNum: "3" }, nowMs: 7400 });
+  assert.deepEqual(r.say, ["Espera, viene el 3"]);
+});
+
+test("rejoin silenciado: no habla ni suena el tono", () => {
+  let r = alertsFor(initialAlertMemory(), { rejoin: { state: "go", carNum: null }, muted: ["rejoin"], nowMs: 0 });
+  r = alertsFor(r.mem, { rejoin: { state: "go", carNum: null }, muted: ["rejoin"], nowMs: 500 });
+  assert.deepEqual(r.say, []);
+  assert.equal(r.cue, null);
+});

@@ -4,7 +4,7 @@ export type Phrases = {
   left: string; right: string; both: string; twoLeft: string; twoRight: string; clear: string;
   fastClass: string; fastClassNoName: string; blue: string;
   debris: string; incident: string; yellow: string; distance: string;
-  fuelCritical: string; windowOpen: string; boxNow: string; lastLap: string; checkered: string; rainStart: string; rainStop: string; rainRisk: string; test: string;
+  fuelCritical: string; windowOpen: string; boxNow: string; lastLap: string; checkered: string; rainStart: string; rainStop: string; rainRisk: string; rejoinStop: string; rejoinWait: string; rejoinWaitNoNum: string; rejoinGo: string; test: string;
 };
 
 export const DEFAULT_PHRASES: Phrases = {
@@ -29,6 +29,10 @@ export const DEFAULT_PHRASES: Phrases = {
   rainStart: "Empieza a llover",
   rainStop: "Deja de llover",
   rainRisk: "Riesgo de lluvia",
+  rejoinStop: "No entres",
+  rejoinWait: "Espera, viene el {numero}",
+  rejoinWaitNoNum: "Espera",
+  rejoinGo: "Entra ya",
   test: "Spotter activo. Izquierda. Derecha. Libre.",
 };
 

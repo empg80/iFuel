@@ -32,6 +32,7 @@ import { readSessionData } from "./sessionYaml.mjs";
 import { createPitLossTracker } from "./pitLoss.mjs";
 import { createPitDecisionStabilizer } from "./pitDecision.mjs";
 import { computeFastTraffic } from "./fastTraffic.mjs";
+import { computeRejoin, createRejoinTracker } from "./rejoin.mjs";
 import { createYellowTracker } from "./yellowWarning.mjs";
 import { createCarTracker, createTraceBuffer, CAR_VARS } from "./carData.mjs";
 
@@ -277,6 +278,7 @@ function startTelemetryLoop(
   const carTracker = createCarTracker();
   const trace = createTraceBuffer();
   const trackCarSpeeds = createCarSpeedTracker();
+  const rejoinTracker = createRejoinTracker();
 
   let lastSessionKey = null;
   const paceLaps = []; // últimas vueltas limpias (s) para el ritmo de referencia
@@ -480,6 +482,7 @@ let relative = { myPosition: null, ahead: null, behind: null };
 let relativeOnTrack = { ahead: null, behind: null };
 let yellowWarning = null;
 let fastTraffic = null; // M1: coche de otra clase más rápido que te alcanza
+let rejoinRaw = null; // ventana de reincorporación (solo fuera de pista)
 let pitClearAir = { suggestedLap: null, options: [], nowScore: null, nowNearest: null, pitLossSeconds: null, pitLossMeasured: false };
 let standings = [];
 // coches en el mundo, formato compacto [número, %vuelta, velocidad m/s, superficie, clase, boxes]:
@@ -1338,6 +1341,15 @@ standings.sort((a, b) => a.position - b.position);
       if (!fastTraffic && sessionFlags != null && (sessionFlags & 0x20)) {
         fastTraffic = { carNum: null, classId: null, gapSeconds: null, catchInSeconds: 0, count: 1, lapping: true, sameClass: true, blueFlag: true };
       }
+      rejoinRaw = telemetry.IsReplayPlaying?.value?.[0] || telemetry.IsInGarage?.value?.[0] ? null : computeRejoin({
+        mySurface: carIdxTrackSurface[driverIdx] ?? -1,
+        myOnPitRoad: !!carIdxOnPitRoad[driverIdx],
+        myPct,
+        trackLengthM: trackLengthMeters,
+        cars,
+        myIdx: driverIdx,
+        fallbackSpeedMs: trackLengthMeters && baseLapTime > 0 ? trackLengthMeters / baseLapTime : undefined,
+      });
     }
 
     const bestLapTime = driverIdx >= 0 && carIdxBestLapTime[driverIdx] > 0
@@ -1420,6 +1432,7 @@ standings.sort((a, b) => a.position - b.position);
   trackHistory: histEntry ? { best: histEntry.best, fuelPerLap: histEntry.fuelPerLap } : null,
   yellowWarning,
   fastTraffic,
+  rejoin: rejoinTracker(rejoinRaw, Date.now()),
   pitClearAir,
   standings,
   cameraCarNumber,

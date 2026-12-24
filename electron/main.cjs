@@ -408,6 +408,10 @@ const SPOTTER_PHRASES_DEFAULT = {
   rainStart: "Empieza a llover",
   rainStop: "Deja de llover",
   rainRisk: "Riesgo de lluvia",
+  rejoinStop: "No entres",
+  rejoinWait: "Espera, viene el {numero}",
+  rejoinWaitNoNum: "Espera",
+  rejoinGo: "Entra ya",
   test: "Spotter activo. Izquierda. Derecha. Libre.",
 };
 const spotterPhrasesPath = path.join(app.getPath("userData"), "spotter-frases.json");
@@ -982,7 +986,7 @@ function buildLegacyMenuTemplate() {
       submenu: [
         ["fuel", "Combustible"], ["relative", "Relative"], ["standings", "Clasificación"], ["pitclear", "Pit clear air"],
         ["yellow", "Amarilla / escombros"], ["driver", "Piloto"], ["weather", "Meteo"], ["car", "Coche"],
-        ["traffic", "Tráfico"], ["pithelper", "Calle de boxes"], ["dash", "Dashboard de volante (640x300)"],
+        ["traffic", "Tráfico"], ["pithelper", "Calle de boxes"], ["rejoin", "Rejoin (fuera de pista)"], ["dash", "Dashboard de volante (640x300)"],
       ].map(([id, label]) => ({
         label,
         click: () => {
@@ -1021,6 +1025,7 @@ function buildLegacyMenuTemplate() {
             ["lastLap", "Última vuelta"],
             ["checkered", "Bandera a cuadros"],
             ["rain", "Lluvia (empieza / para / riesgo)"],
+            ["rejoin", "Rejoin (fuera de pista: no entres / espera / entra)"],
           ].map(([id, label]) => ({
             label,
             type: "checkbox",

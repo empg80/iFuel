@@ -10,6 +10,7 @@ import { YellowFlagWidgetContainer } from "./YellowFlagWidgetContainer";
 import { FreeInfoWidgets } from "./FreeInfoWidgets";
 import { FastTrafficBanner } from "./FastTrafficBanner";
 import { PitHelperPanel } from "./PitHelperPanel";
+import { RejoinWidget } from "./RejoinWidget";
 
 /** Un solo widget del layout libre, fijo en la esquina y con fondo transparente, para una fuente de navegador de OBS. */
 export const ObsWidgetPage: React.FC = () => {
@@ -31,6 +32,7 @@ export const ObsWidgetPage: React.FC = () => {
       {(w === "driver" || w === "weather" || w === "car" || w === "dash") && <FreeInfoWidgets state={state} rows={raceStandingsRows} only={w} />}
       {w === "traffic" && <FastTrafficBanner state={state} />}
       {w === "pithelper" && <PitHelperPanel helper={state?.pitHelper} />}
+      {w === "rejoin" && <RejoinWidget rejoin={state?.rejoin} />}
     </div>
   );
 };

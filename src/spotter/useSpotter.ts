@@ -6,7 +6,7 @@ import { calloutFor, CLEAR_HOLD_MS } from "./logic";
 import { alertsFor, initialAlertMemory, type AlertMemory } from "./alerts";
 import { getPhrases, setPhrases } from "./phrases";
 import { isNaturalVoice, preloadVoice } from "./natural";
-import { DEFAULT_SPOTTER, playTone, speak, type SpotterSettings } from "./engine";
+import { DEFAULT_SPOTTER, playRejoinCue, playTone, speak, type SpotterSettings } from "./engine";
 
 /** Spotter de audio: lateral (CarLeftRight a 20 Hz) y avisos de voz del estado. */
 export function useSpotter(state: IfuelState | null) {
@@ -76,12 +76,14 @@ export function useSpotter(state: IfuelState | null) {
       lastLap: ((state.sessionFlags ?? 0) & 0x2) !== 0 || state.sessionLapsRemainEx === 1,
       checkered: ((state.sessionFlags ?? 0) & 0x1) !== 0,
       weatherState: state.weather?.state ?? null,
+      rejoin: state.rejoin ?? null,
       muted: mutedRef.current,
       nowMs: Date.now(),
     });
     memRef.current = r.mem;
     if (!k.spotterAlerts || !k.spotterEnabled || silent()) return;
-    for (const t of r.say) speak(t, k.spotterVolume, false, k.spotterVoiceName);
+    if (r.cue && k.spotterTones) playRejoinCue(r.cue, k.spotterVolume);
+    for (const t of r.say) speak(t, k.spotterVolume, t === r.urgent, k.spotterVoiceName);
   }, [state]);
 
   // "Probar sonido" del menú

@@ -4,7 +4,7 @@
 import { fill, getPhrases } from "./phrases.ts";
 
 /** Avisos que se pueden silenciar uno a uno desde el menú. */
-export const ALERT_IDS = ["clear", "fastClass", "yellow", "fuel", "window", "box", "lastLap", "checkered", "rain"] as const;
+export const ALERT_IDS = ["clear", "fastClass", "yellow", "fuel", "window", "box", "lastLap", "checkered", "rain", "rejoin"] as const;
 export type AlertId = (typeof ALERT_IDS)[number];
 
 export type AlertInput = {
@@ -19,6 +19,8 @@ export type AlertInput = {
   lastLap?: boolean;
   checkered?: boolean;
   weatherState?: string | null;
+  /** Ventana de reincorporación (solo fuera de pista). `linger` = ya has vuelto a pista: no se anuncia. */
+  rejoin?: { state: "bad" | "wait" | "go"; carNum: string | number | null; linger?: boolean } | null;
   muted?: string[];
   nowMs: number;
 };
@@ -35,13 +37,19 @@ export type AlertMemory = {
   lastLap: boolean;
   checkered: boolean;
   weather: string;
+  rejoinCand: string | null;
+  rejoinSince: number;
+  rejoinSpoken: string | null;
 };
 
 export const initialAlertMemory = (): AlertMemory => ({
-  fastCar: null, fastAt: -1e9, yellowKey: null, fuelCritical: false, windowOpen: false, windowOpenSince: null, windowClosedSince: null, boxLap: null, lastLap: false, checkered: false, weather: "dry",
+  fastCar: null, fastAt: -1e9, yellowKey: null, fuelCritical: false, windowOpen: false, windowOpenSince: null, windowClosedSince: null, boxLap: null, lastLap: false, checkered: false, weather: "dry", rejoinCand: null, rejoinSince: 0, rejoinSpoken: null,
 });
 
 const FAST_REPEAT_MS = 40000;
+// Rejoin: un estado debe mantenerse este tiempo para locutarse (el primero sale antes; los cambios esperan para no oscilar)
+const REJOIN_FIRST_HOLD_MS = 300;
+const REJOIN_CHANGE_HOLD_MS = 1000;
 // La ventana debe mantenerse abierta 2 s para avisar y cerrada 15 s para poder volver a avisar (el estado puede oscilar)
 const WINDOW_OPEN_HOLD_MS = 2000;
 const WINDOW_CLOSE_HOLD_MS = 15000;
@@ -50,8 +58,12 @@ function roundMeters(m: number): number {
   return m < 100 ? Math.round(m / 10) * 10 : Math.round(m / 50) * 50;
 }
 
-export function alertsFor(mem: AlertMemory, i: AlertInput): { say: string[]; mem: AlertMemory } {
+export type RejoinCue = "go" | "bad";
+
+export function alertsFor(mem: AlertMemory, i: AlertInput): { say: string[]; mem: AlertMemory; urgent: string | null; cue: RejoinCue | null } {
   const say: string[] = [];
+  let urgent: string | null = null;
+  let cue: RejoinCue | null = null;
   const next: AlertMemory = { ...mem };
   const P = getPhrases();
   const on = (id: AlertId) => !i.muted?.includes(id);
@@ -121,5 +133,25 @@ export function alertsFor(mem: AlertMemory, i: AlertInput): { say: string[]; mem
     else if (w === "risk" && mem.weather === "dry") say.push(P.rainRisk);
   }
   next.weather = w;
-  return { say, mem: next };
+
+  const rj = i.rejoin;
+  if (!rj) {
+    next.rejoinCand = null;
+    next.rejoinSpoken = null;
+  } else if (!rj.linger) {
+    if (rj.state !== mem.rejoinCand) {
+      next.rejoinCand = rj.state;
+      next.rejoinSince = i.nowMs;
+    } else if (rj.state !== mem.rejoinSpoken && i.nowMs - mem.rejoinSince >= (mem.rejoinSpoken == null ? REJOIN_FIRST_HOLD_MS : REJOIN_CHANGE_HOLD_MS)) {
+      if (on("rejoin")) {
+        const hasNum = rj.carNum != null && rj.carNum !== "";
+        const text = rj.state === "bad" ? P.rejoinStop : rj.state === "go" ? P.rejoinGo : hasNum ? fill(P.rejoinWait, { numero: rj.carNum as string | number }) : P.rejoinWaitNoNum;
+        say.push(text);
+        if (rj.state === "bad") urgent = text; // "No entres" corta cualquier otra locución
+        if (rj.state !== "wait") cue = rj.state;
+      }
+      next.rejoinSpoken = rj.state;
+    }
+  }
+  return { say, mem: next, urgent, cue };
 }
