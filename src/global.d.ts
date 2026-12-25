@@ -7,6 +7,8 @@ declare global {
     standingBattleVisible?: boolean;
     yellowVisible?: boolean;
     pitClearAirVisible?: boolean;
+    rejoinVisible?: boolean;
+    rejoinScale?: number;
     standingsVisible?: boolean;
     standingsIrDelta?: boolean;
     driverVisible?: boolean;

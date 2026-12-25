@@ -120,7 +120,7 @@ function Scene({ scene }: { scene: string }) {
     const mk = (state: "bad" | "wait" | "go", extra: object) => ({ state, carNum: "27", etaSec: null, waitSec: 0, freeSec: 0, danger: [], ...extra });
     return (
       <div className="rj-prev" style={{ display: "flex", gap: 24, padding: 36, flexWrap: "wrap" }}>
-        <style>{".rj-prev .rejoin{position:relative !important;left:auto !important;top:auto !important}"}</style>
+        <style>{".rj-prev .floating-widget{position:relative !important;left:auto !important;top:auto !important}"}</style>
         <RejoinWidget rejoin={mk("bad", { etaSec: 1.8, waitSec: 4, danger: [{ from: 0, to: 3.8 }, { from: 7.4, to: 9 }] })} />
         <RejoinWidget rejoin={mk("wait", { etaSec: 4, waitSec: 4, freeSec: 5, danger: [{ from: 0, to: 4 }, { from: 9, to: 10.6 }] })} />
         <RejoinWidget rejoin={mk("go", { carNum: null, freeSec: 6, danger: [{ from: 7.4, to: 9 }] })} />

@@ -3,7 +3,7 @@ import { useOverlayState } from "../contexts/useOverlayState";
 import { clampPosition } from "../utils/position";
 import "../styles/quickpanel.css";
 
-type Key = "fuelVisible" | "dashVisible" | "standingBattleVisible" | "standingsVisible" | "driverVisible" | "weatherVisible" | "carVisible" | "yellowVisible" | "pitClearAirVisible";
+type Key = "fuelVisible" | "dashVisible" | "standingBattleVisible" | "standingsVisible" | "driverVisible" | "weatherVisible" | "carVisible" | "yellowVisible" | "pitClearAirVisible" | "rejoinVisible";
 const WIDGETS: { key: Key; label: string }[] = [
   { key: "fuelVisible", label: "Combustible" },
   { key: "dashVisible", label: "Dashboard de volante" },
@@ -14,6 +14,7 @@ const WIDGETS: { key: Key; label: string }[] = [
   { key: "carVisible", label: "Neumáticos / coche" },
   { key: "yellowVisible", label: "Banderas" },
   { key: "pitClearAirVisible", label: "Pit Clear Air" },
+  { key: "rejoinVisible", label: "Rejoin" },
 ];
 const POS_KEY = "ifuel-quick-pos";
 
