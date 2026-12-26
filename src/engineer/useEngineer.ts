@@ -23,7 +23,8 @@ export function useEngineer(state: IfuelState | null) {
   const plannedRef = useRef<{ liters: number; at: number } | null>(null);
 
   useEffect(() => {
-    if (isNaturalVoice(overlay.spotterVoiceName ?? "system")) preloadVoice(overlay.spotterVoiceName ?? "system");
+    const v = overlay.spotterVoiceName ?? "system";
+    if (isNaturalVoice(v)) preloadVoice(v);
   }, [overlay.spotterVoiceName]);
 
   useEffect(() => {
