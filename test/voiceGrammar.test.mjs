@@ -1,0 +1,50 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spanishNumber, buildGrammar, parseUtterance } from "../src/engineer/voiceGrammar.ts";
+
+test("spanishNumber 1–50", () => {
+  assert.equal(spanishNumber(1), "uno");
+  assert.equal(spanishNumber(6), "seis");
+  assert.equal(spanishNumber(16), "dieciséis");
+  assert.equal(spanishNumber(21), "veintiuno");
+  assert.equal(spanishNumber(30), "treinta");
+  assert.equal(spanishNumber(35), "treinta y cinco");
+  assert.equal(spanishNumber(50), "cincuenta");
+  assert.throws(() => spanishNumber(0));
+  assert.throws(() => spanishNumber(51));
+});
+test("consultas", () => {
+  assert.deepEqual(parseUtterance("última vuelta"), { id: "lastLap" });
+  assert.deepEqual(parseUtterance("Ultima  Vuelta"), { id: "lastLap" });
+  assert.deepEqual(parseUtterance("mejor vuelta"), { id: "bestLap" });
+  assert.deepEqual(parseUtterance("cuánta gasolina"), { id: "fuel" });
+  assert.deepEqual(parseUtterance("en qué posición voy"), { id: "position" });
+  assert.deepEqual(parseUtterance("cuántas vueltas quedan"), { id: "remaining" });
+  assert.deepEqual(parseUtterance("ayuda"), { id: "help" });
+});
+test("boxes con cantidad", () => {
+  assert.deepEqual(parseUtterance("añade seis litros"), { id: "fuelPlus", amount: 6 });
+  assert.deepEqual(parseUtterance("añade un litro"), { id: "fuelPlus", amount: 1 });
+  assert.deepEqual(parseUtterance("quita cinco litros"), { id: "fuelMinus", amount: 5 });
+  assert.deepEqual(parseUtterance("diez litros más"), { id: "fuelPlus", amount: 10 });
+  assert.deepEqual(parseUtterance("añade treinta y cinco litros"), { id: "fuelPlus", amount: 35 });
+  assert.deepEqual(parseUtterance("cuatro neumáticos"), { id: "tyres" });
+  assert.deepEqual(parseUtterance("borra la parada"), { id: "clearStop" });
+  assert.deepEqual(parseUtterance("combustible para terminar"), { id: "fuelFinish" });
+});
+test("lo que no es una orden no ejecuta nada", () => {
+  for (const t of ["", "   ", "[unk]", "hola", "añade cien litros", "añade litros", "quita cero litros", "añade seis"]) assert.equal(parseUtterance(t), null, t);
+});
+test("frases propias", () => {
+  const extra = { lastLap: ["dime el tiempo"] };
+  assert.deepEqual(parseUtterance("dime el tiempo", extra), { id: "lastLap" });
+  assert.ok(buildGrammar(extra).includes("dime el tiempo"));
+});
+test("gramática: con [unk], sin duplicados y razonable", () => {
+  const g = buildGrammar();
+  assert.ok(g.includes("[unk]"));
+  assert.equal(new Set(g).size, g.length);
+  assert.ok(g.includes("añade seis litros") && g.includes("última vuelta"), "la gramática conserva los acentos del vocabulario");
+  assert.ok(g.includes("añade dieciséis litros") && g.includes("añade veintitrés litros"));
+  assert.ok(g.length < 1200);
+});
