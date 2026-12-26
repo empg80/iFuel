@@ -4,6 +4,7 @@
 export const ENGINEER_COMMANDS = [
   "lastLap", "bestLap", "fuel", "remaining", "position",
   "fuelPlus", "fuelMinus", "fuelBigPlus", "fuelBigMinus", "fuelFinish", "tyres", "clearStop",
+  "gapAhead", "gapBehind", "tyreStatus", "needStop", "incidents",
 ] as const;
 export type EngineerCommandId = (typeof ENGINEER_COMMANDS)[number];
 
@@ -11,6 +12,8 @@ export type PitOrder =
   | { kind: "fuel"; liters: number }
   | { kind: "tyres"; on: boolean }
   | { kind: "clear" };
+
+type TyreInfo = { wear?: Record<string, (number | null)[]>; temp?: Record<string, (number | null)[]>; lapsAgo?: number | null };
 
 export type EngineerState = {
   fuel?: number | null;
@@ -24,6 +27,11 @@ export type EngineerState = {
   relativeMyPosition?: number | null;
   sessionLapsRemainEx?: number | null;
   sessionTimeRemain?: number | null;
+  relativeAhead?: { gapSeconds?: number | null } | null;
+  relativeBehind?: { gapSeconds?: number | null } | null;
+  carData?: { tyres?: TyreInfo | null } | null;
+  /** solo la fila propia trae `incidents` (iRacing no da los de los demás) */
+  standings?: { incidents?: number | null }[] | null;
   pitService?: { fuelAdd: number; tyres: "all" | "some" | "none"; windshield: boolean; fastRepair: boolean } | null;
 } | null;
 
@@ -43,11 +51,23 @@ export const DEFAULT_ENGINEER_PHRASES: EngineerPhrases = {
   tyresOn: "Cuatro neumáticos",
   tyresOff: "Sin cambio de neumáticos",
   clearStop: "Parada borrada",
+  gapAhead: "Delante, a {tiempo} segundos",
+  gapBehind: "Detrás, a {tiempo} segundos",
+  noCarAhead: "No tengo ningún coche delante",
+  noCarBehind: "No tengo ningún coche detrás",
+  tyreStatus: "Neumáticos: el más gastado conserva un {desgaste} por ciento y la temperatura máxima es {temp} grados{edad}",
+  tyreStatusNoTemp: "Neumáticos: el más gastado conserva un {desgaste} por ciento{edad}",
+  needStopNo: "No necesitas parar, llegas al final con la gasolina que tienes",
+  needStopYes: "Sí, te faltan {litros} litros para llegar al final",
+  needStopMulti: "Sí, y con una sola parada no basta: te faltan {litros} litros",
+  incidents: "Llevas {n} incidentes",
+  incidentsOne: "Llevas un incidente",
+  incidentsNone: "Sin incidentes",
   noData: "Aún no tengo ese dato",
   failed: "No he podido cambiar la parada",
   unknown: "No te he entendido",
   voiceLoading: "Aún estoy cargando la voz",
-  help: "Puedes pedirme la última vuelta, la mejor vuelta, la gasolina, la posición, añadir o quitar litros, cuatro neumáticos o borrar la parada",
+  help: "Puedes pedirme la última vuelta, la mejor vuelta, la gasolina, la posición, la distancia al de delante o al de detrás, el estado de los neumáticos, si necesitas parar, tus incidentes, añadir o quitar litros, cuatro neumáticos o borrar la parada",
 };
 
 export const fill = (tpl: string, vars: Record<string, string | number>) =>
@@ -119,6 +139,36 @@ export function runEngineerCommand(
     case "fuelFinish": {
       if (!num(st.estRefuel) || st.estRefuel <= 0) return noData;
       return setFuel(st, Math.ceil(st.estRefuel), "fuelFinish", t);
+    }
+    case "gapAhead":
+    case "gapBehind": {
+      const ahead = id === "gapAhead";
+      const g = (ahead ? st.relativeAhead : st.relativeBehind)?.gapSeconds;
+      if (!num(g)) return { say: t(ahead ? "noCarAhead" : "noCarBehind") };
+      return { say: t(id, { tiempo: dec1(Math.abs(g)) }) };
+    }
+    case "tyreStatus": {
+      const ty = st.carData?.tyres;
+      const wears = Object.values(ty?.wear ?? {}).flat().filter(num);
+      if (!ty || !wears.length) return noData;
+      const temps = Object.values(ty.temp ?? {}).flat().filter(num);
+      const n = num(ty.lapsAgo) ? ty.lapsAgo : null;
+      const edad = n == null ? "" : n === 0 ? ", medido en la última parada" : `, medido hace ${n} ${n === 1 ? "vuelta" : "vueltas"}`;
+      const desgaste = Math.round(Math.min(...wears));
+      return temps.length
+        ? { say: t("tyreStatus", { desgaste, temp: Math.round(Math.max(...temps)), edad }) }
+        : { say: t("tyreStatusNoTemp", { desgaste, edad }) };
+    }
+    case "needStop": {
+      if (!num(st.estRefuel)) return noData;
+      if (st.estRefuel <= 0) return { say: t("needStopNo") };
+      const cap = num(st.fuelCapacity) && st.fuelCapacity > 0 ? st.fuelCapacity : num(st.fuelMax) && st.fuelMax > 0 ? st.fuelMax : null;
+      return { say: t(cap != null && st.estRefuel > cap ? "needStopMulti" : "needStopYes", { litros: Math.ceil(st.estRefuel) }) };
+    }
+    case "incidents": {
+      const mine = st.standings?.find((r) => num(r?.incidents))?.incidents;
+      if (!num(mine)) return noData;
+      return { say: mine === 0 ? t("incidentsNone") : mine === 1 ? t("incidentsOne") : t("incidents", { n: mine }) };
     }
     case "tyres": {
       const on = st.pitService?.tyres !== "all";

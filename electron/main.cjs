@@ -457,7 +457,7 @@ handleTrusted("spotter:get-phrases", () => readSpotterPhrases());
 
 // ---- Ingeniero de pista: ingeniero.json (atajos, pasos de combustible y frases) en la carpeta de datos del usuario ----
 const DEFAULT_VOICE_MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip";
-const VOICE_PHRASE_IDS = ["lastLap", "bestLap", "fuel", "remaining", "position", "fuelPlus", "fuelMinus", "fuelBigPlus", "fuelBigMinus", "fuelFinish", "tyres", "clearStop", "help"];
+const VOICE_PHRASE_IDS = ["lastLap", "bestLap", "fuel", "remaining", "position", "fuelPlus", "fuelMinus", "fuelBigPlus", "fuelBigMinus", "fuelFinish", "tyres", "clearStop", "gapAhead", "gapBehind", "tyreStatus", "needStop", "incidents", "help"];
 const ENGINEER_DEFAULT = {
   // Un atajo global por orden. Mapea cada botón del volante a una de estas teclas (p. ej. con SimHub) o cámbialas aquí.
   shortcuts: {

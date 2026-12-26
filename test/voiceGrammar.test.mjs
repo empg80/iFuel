@@ -48,3 +48,16 @@ test("gramática: con [unk], sin duplicados y razonable", () => {
   assert.ok(g.includes("añade dieciséis litros") && g.includes("añade veintitrés litros"));
   assert.ok(g.length < 1200);
 });
+
+test("consultas nuevas: gaps, neumáticos, ¿necesito parar? e incidentes", () => {
+  const ids = [
+    ["cuánto me saca el de delante", "gapAhead"], ["a cuánto está el de delante", "gapAhead"],
+    ["a cuánto está el de detrás", "gapBehind"], ["distancia al de detrás", "gapBehind"],
+    ["cómo van los neumáticos", "tyreStatus"], ["estado de los neumáticos", "tyreStatus"],
+    ["necesito parar", "needStop"], ["tengo que parar", "needStop"],
+    ["cuántos incidentes llevo", "incidents"], ["incidentes", "incidents"],
+  ];
+  for (const [text, id] of ids) assert.deepEqual(parseUtterance(text), { id }, text);
+  assert.equal(parseUtterance("cuánto me saca el de delante ruido"), null);
+  assert.ok(buildGrammar().includes("cómo van los neumáticos"), "la gramática usa la ortografía con acentos");
+});

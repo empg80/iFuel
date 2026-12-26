@@ -1,7 +1,7 @@
 {
   "name": "ifuel",
   "private": true,
-  "version": "0.1.8-beta.9",
+  "version": "0.1.8-beta.10",
   "license": "MIT",
   "type": "module",
   "main": "electron/main.cjs",

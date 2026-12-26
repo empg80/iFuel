@@ -78,3 +78,43 @@ test("las frases son editables", () => {
 test("decimales hablados con 'coma'", () => {
   assert.equal(run("fuel", { ...st, fuel: 30.4, estLaps: 12.46 }).say, "Quedan 30 coma 4 litros, gasolina para 12 coma 5 vueltas");
 });
+
+const tyres = (w, t, lapsAgo) => ({ wear: { lf: w, rf: w, lr: w, rr: w }, temp: { lf: t, rf: t, lr: t, rr: t }, coldPressure: {}, measuredLap: 3, lapsAgo });
+const rich = {
+  ...st,
+  relativeAhead: { gapSeconds: 1.24, carNum: 7 }, relativeBehind: { gapSeconds: -3.06, carNum: 9 },
+  carData: { tyres: tyres([0.8, 0.7, 0.9].map((x) => x * 100), [71.4, 80.2, 75], 4) },
+  standings: [{ position: 1, incidents: null }, { position: 5, incidents: 6 }],
+};
+test("consultas nuevas: gaps (el signo da igual), neumáticos, incidentes", () => {
+  assert.equal(run("gapAhead", rich).say, "Delante, a 1 coma 2 segundos");
+  assert.equal(run("gapBehind", rich).say, "Detrás, a 3 coma 1 segundos");
+  assert.equal(run("gapAhead", { ...rich, relativeAhead: null }).say, "No tengo ningún coche delante");
+  assert.equal(run("gapBehind", { ...rich, relativeBehind: { gapSeconds: null } }).say, "No tengo ningún coche detrás");
+  assert.equal(run("incidents", rich).say, "Llevas 6 incidentes");
+  assert.equal(run("incidents", { ...rich, standings: [{ incidents: 1 }] }).say, "Llevas un incidente");
+  assert.equal(run("incidents", { ...rich, standings: [{ incidents: 0 }] }).say, "Sin incidentes");
+  assert.equal(run("incidents", { ...rich, standings: [{ incidents: null }] }).say, P.noData);
+});
+test("neumáticos: peor desgaste, temperatura máxima y de cuándo es el dato", () => {
+  assert.equal(run("tyreStatus", rich).say, "Neumáticos: el más gastado conserva un 70 por ciento y la temperatura máxima es 80 grados, medido hace 4 vueltas");
+  const t0 = { ...rich, carData: { tyres: tyres([95, 95, 95], [60, 60, 60], 0) } };
+  assert.match(run("tyreStatus", t0).say, /medido en la última parada$/);
+  const t1 = { ...rich, carData: { tyres: tyres([95, 90, 95], [60, 60, 60], 1) } };
+  assert.match(run("tyreStatus", t1).say, /medido hace 1 vuelta$/);
+  const noTemp = { ...rich, carData: { tyres: tyres([50, 60, 70], [null, null, null], null) } };
+  assert.equal(run("tyreStatus", noTemp).say, "Neumáticos: el más gastado conserva un 50 por ciento");
+  assert.equal(run("tyreStatus", { ...rich, carData: { tyres: null } }).say, P.noData);
+  assert.equal(run("tyreStatus", { ...rich, carData: null }).say, P.noData);
+  assert.equal(run("tyreStatus", { ...rich, carData: { tyres: tyres([null, null, null], [null, null, null], null) } }).say, P.noData);
+});
+test("¿necesito parar?: gasolina para el final", () => {
+  assert.equal(run("needStop", { ...st, estRefuel: 0 }).say, "No necesitas parar, llegas al final con la gasolina que tienes");
+  assert.equal(run("needStop", { ...st, estRefuel: -3 }).say, "No necesitas parar, llegas al final con la gasolina que tienes");
+  assert.equal(run("needStop", { ...st, estRefuel: 17.2 }).say, "Sí, te faltan 18 litros para llegar al final");
+  assert.equal(run("needStop", { ...st, estRefuel: 85 }).say, "Sí, y con una sola parada no basta: te faltan 85 litros");
+  assert.equal(run("needStop", { ...st, estRefuel: null }).say, P.noData);
+});
+test("las consultas nuevas no mandan órdenes a boxes", () => {
+  for (const id of ["gapAhead", "gapBehind", "tyreStatus", "needStop", "incidents"]) assert.equal(run(id, rich).order, undefined, id);
+});

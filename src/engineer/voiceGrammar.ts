@@ -31,6 +31,11 @@ const FIXED: Record<Exclude<VoiceCommandId, "fuelPlus" | "fuelMinus">, string[]>
   fuelFinish: ["combustible para terminar", "gasolina para terminar", "lo justo para terminar", "repostaje para terminar"],
   tyres: ["cuatro neumáticos", "cambio de neumáticos", "cambia los neumáticos", "sin neumáticos", "no cambies neumáticos"],
   clearStop: ["borra la parada", "cancela la parada", "quita la parada", "sin parada"],
+  gapAhead: ["distancia al de delante", "a cuánto está el de delante", "cuánto me saca el de delante", "diferencia con el de delante"],
+  gapBehind: ["distancia al de detrás", "a cuánto está el de detrás", "cuánta ventaja tengo", "diferencia con el de detrás"],
+  tyreStatus: ["cómo van los neumáticos", "estado de los neumáticos", "desgaste de los neumáticos", "cómo están las ruedas"],
+  needStop: ["necesito parar", "tengo que parar", "hace falta parar", "debo parar a repostar"],
+  incidents: ["cuántos incidentes llevo", "incidentes", "cuántos incidentes tengo"],
   help: ["ayuda", "qué puedo pedirte", "qué comandos hay"],
 };
 // "añade cinco litros más" / "mucha más gasolina" son sinónimos de la variante normal: se tratan en table() para no duplicar
