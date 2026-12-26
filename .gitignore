@@ -32,3 +32,4 @@ dist-preview/
 # Salida de electron-builder y vista previa
 release
 dist-preview
+.superpowers/
