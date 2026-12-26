@@ -47,6 +47,7 @@ contextBridge.exposeInMainWorld("ifuelOverlay", {
     ipcRenderer.on("engineer:config", listener);
     return () => ipcRenderer.removeListener("engineer:config", listener);
   },
+  reportEngineer: (p) => ipcRenderer.invoke("engineer:report", p),
   voiceEnsureModel: () => ipcRenderer.invoke("voice:ensure-model"),
   getVoiceStatus: () => ipcRenderer.invoke("voice:get-status"),
   onVoiceStatus(callback) {

@@ -569,6 +569,85 @@ function writePttBindings(bindings) {
   fs.writeFileSync(engineerConfigPath, JSON.stringify(user, null, 2), "utf8");
   pushEngineerConfig();
 }
+// ---- Tutorial de primer uso: se abre la primera vez que se activa el ingeniero (marca en ingeniero.json) ----
+function tutorialSeen() {
+  try { return JSON.parse(fs.readFileSync(engineerConfigPath, "utf8"))?.tutorialDone === true; } catch { return false; }
+}
+function markTutorialSeen() {
+  let user = {};
+  try { user = JSON.parse(fs.readFileSync(engineerConfigPath, "utf8")) ?? {}; } catch { user = { ...ENGINEER_DEFAULT }; }
+  user.tutorialDone = true;
+  try { fs.writeFileSync(engineerConfigPath, JSON.stringify(user, null, 2), "utf8"); } catch (err) { console.warn("[iFuel] no se pudo guardar tutorialDone:", err.message); }
+}
+// Lo que el renderer cuenta al tutorial (estado de la voz y la última frase entendida). Solo desde la app.
+let engineerLive = { voicePhase: "off", voicePct: null, voiceMessage: "", heard: null, held: false };
+const VOICE_PHASES = ["off", "downloading", "loading", "ready", "error"];
+handleTrusted("engineer:report", (_e, p) => {
+  if (typeof p !== "object" || p === null) return;
+  if (p.voice && VOICE_PHASES.includes(p.voice.phase)) {
+    engineerLive.voicePhase = p.voice.phase;
+    engineerLive.voicePct = typeof p.voice.pct === "number" ? Math.max(0, Math.min(100, Math.round(p.voice.pct))) : null;
+    engineerLive.voiceMessage = typeof p.voice.message === "string" ? p.voice.message.slice(0, 160) : "";
+  }
+  if (p.heard && typeof p.heard.text === "string") {
+    engineerLive.heard = { text: p.heard.text.slice(0, 120), command: typeof p.heard.command === "string" ? p.heard.command.slice(0, 30) : null, at: Date.now() };
+  }
+});
+let tutorialWindow = null;
+function openEngineerTutorial() {
+  markTutorialSeen();
+  if (tutorialWindow && !tutorialWindow.isDestroyed()) { tutorialWindow.focus(); return; }
+  tutorialWindow = new BrowserWindow({
+    width: 540, height: 560, title: "iFuel · Tutorial del ingeniero", autoHideMenuBar: true, backgroundColor: "#0b0f14",
+    webPreferences: { preload: path.join(__dirname, "engineerTutorialPreload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  tutorialWindow.setMenu(null);
+  hardenWebContents(tutorialWindow);
+  tutorialWindow.on("closed", () => { tutorialWindow = null; });
+  tutorialWindow.loadFile(path.join(__dirname, "engineerTutorial.html"));
+}
+function maybeShowEngineerTutorial() {
+  if (!tutorialSeen()) openEngineerTutorial();
+}
+function setEngineerEnabled(on) {
+  overlayState.engineerEnabled = on;
+  saveOverlayState();
+  sendOverlayState();
+  registerEngineerShortcuts();
+  if (on) startPtt();
+}
+function setEngineerVoice(on) {
+  overlayState.engineerVoice = on;
+  saveOverlayState();
+  sendOverlayState();
+}
+function tutorialState() {
+  const cfg = readEngineerConfig();
+  return {
+    enabled: !!overlayState.engineerEnabled,
+    voiceOn: !!overlayState.engineerVoice,
+    binding: cfg.pttBindings[0] ? { name: cfg.pttBindings[0].name, button: cfg.pttBindings[0].button, count: cfg.pttBindings.length } : null,
+    joystickOk: joystickStatus.ok !== false,
+    voicePhase: overlayState.engineerVoice ? engineerLive.voicePhase : "off",
+    voicePct: engineerLive.voicePct,
+    voiceMessage: engineerLive.voiceMessage,
+    download: voiceStatus,
+    held: engineerLive.held,
+    heard: engineerLive.heard,
+  };
+}
+ipcMain.handle("tutorial:get", (event) => {
+  if (!tutorialWindow || tutorialWindow.isDestroyed() || event.sender !== tutorialWindow.webContents) throw new Error("IPC rechazado: origen no permitido");
+  return tutorialState();
+});
+ipcMain.handle("tutorial:action", (event, action) => {
+  if (!tutorialWindow || tutorialWindow.isDestroyed() || event.sender !== tutorialWindow.webContents) throw new Error("IPC rechazado: origen no permitido");
+  if (action === "enable") setEngineerEnabled(true);
+  else if (action === "assign") assignPttButton();
+  else if (action === "voice") { if (!overlayState.engineerEnabled) setEngineerEnabled(true); setEngineerVoice(true); }
+  else if (action === "diag") openJoyDiag();
+  else if (action === "close") tutorialWindow.close();
+});
 // ---- Voz: el proceso principal prepara el modelo (descarga una vez); el renderer carga Vosk ----
 let voiceStatus = { state: "idle" };
 let voiceModel = null;
@@ -601,6 +680,7 @@ function onJoystickButton(e) {
   if (assignUi?.phase === "done" && bindingMatches([assignUi.binding], e.dev, e.button)) assignUi.held = e.type === "down";
   if (!overlayState.engineerEnabled) return;
   if (!bindingMatches(readEngineerConfig().pttBindings, e.dev, e.button)) return;
+  engineerLive.held = e.type === "down";
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("engineer:ptt", { state: e.type });
 }
 if (process.env.IFUEL_TEST_HOOKS) globalThis.__ifuelTest = { feedButton: onJoystickButton }; // solo tests
@@ -926,6 +1006,7 @@ const allowedKeys = new Set([
 
   saveOverlayState();
   sendOverlayState();
+  if (partial.engineerEnabled === true) maybeShowEngineerTutorial();
   return overlayState;
 });
 
@@ -1247,11 +1328,8 @@ function buildLegacyMenuTemplate() {
           type: "checkbox",
           checked: !!overlayState.engineerEnabled,
           click: (item) => {
-            overlayState.engineerEnabled = item.checked;
-            saveOverlayState();
-            sendOverlayState();
-            registerEngineerShortcuts();
-            if (item.checked) startPtt();
+            setEngineerEnabled(item.checked);
+            if (item.checked) maybeShowEngineerTutorial();
           },
         },
         {
@@ -1259,11 +1337,13 @@ function buildLegacyMenuTemplate() {
           type: "checkbox",
           checked: !!overlayState.engineerVoice,
           click: (item) => {
-            overlayState.engineerVoice = item.checked;
-            saveOverlayState();
-            sendOverlayState();
+            setEngineerVoice(item.checked);
             if (item.checked) notify("iFuel: ingeniero", "Voz activada. La primera vez se descarga el modelo de voz en español (unos 40 MB).");
           },
+        },
+        {
+          label: "Tutorial del ingeniero…",
+          click: () => openEngineerTutorial(),
         },
         {
           label: "Asignar botón de hablar (pulsa un botón del volante)",

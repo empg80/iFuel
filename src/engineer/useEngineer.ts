@@ -102,6 +102,7 @@ export function useEngineer(state: IfuelState | null) {
       const candidates = texts.length > 1 ? [texts.join(" "), ...[...texts].reverse()] : texts;
       let intent = null;
       for (const t of candidates) { intent = parseUtterance(t, cfg.voicePhrases); if (intent) break; }
+      void api.reportEngineer?.({ heard: { text: texts.join(" ").trim(), command: intent?.id ?? null } });
       if (!intent) { say(cfg.phrases.unknown ?? DEFAULT_ENGINEER_PHRASES.unknown); return; }
       if (intent.id === "help") { say(cfg.phrases.help ?? DEFAULT_ENGINEER_PHRASES.help); return; }
       await execute(intent.id, intent.amount);

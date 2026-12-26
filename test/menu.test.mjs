@@ -202,3 +202,47 @@ test("Voz: menú, permiso de micrófono y descarga del modelo", async () => {
 
 // main.cjs deja vigilantes de ficheros activos: se cierra el proceso al terminar los tests
 after(() => { setTimeout(() => process.exit(process.exitCode ?? 0), 50); });
+
+test("Tutorial: se abre solo la primera vez que se activa el ingeniero y deja reabrirlo desde el menú", async () => {
+  const c = await loadMenus("1");
+  const act = find(c, /Activar ingeniero/);
+  act.click({ checked: true });
+  act.click({ checked: true });
+  const tuts = () => c.windows.filter((w) => /engineerTutorial\.html$/.test(w.loaded ?? ""));
+  assert.equal(tuts().length, 1, "una sola ventana, no una por cada clic");
+  assert.match(tuts()[0].opts.webPreferences.preload, /engineerTutorialPreload\.cjs$/);
+  assert.ok(fs.existsSync(tuts()[0].loaded) && fs.existsSync(tuts()[0].opts.webPreferences.preload));
+  const cfg = JSON.parse(fs.readFileSync(path.join(c.userData, "ingeniero.json"), "utf8"));
+  assert.equal(cfg.tutorialDone, true);
+  const before = c.windows.length;
+  act.click({ checked: false }); act.click({ checked: true });
+  assert.equal(c.windows.length, before, "ya visto: no vuelve a salir");
+  find(c, /Tutorial del ingeniero/).click();
+  assert.equal(c.windows.length, before, "con la ventana abierta se enfoca, no se duplica");
+  assert.equal(c.windows.filter((w) => /engineerTutorial\.html$/.test(w.loaded ?? "")).length, 1);
+});
+
+test("Tutorial: IPC solo para su ventana; refleja botón, voz y lo que ha oído", async () => {
+  const c = await loadMenus("fake");
+  find(c, /Tutorial del ingeniero/).click();
+  const w = c.windows.find((x) => /engineerTutorial\.html$/.test(x.loaded ?? ""));
+  const get = () => c.handlers["tutorial:get"]({ sender: w.webContents });
+  assert.throws(() => c.handlers["tutorial:get"]({ sender: {} }), /rechazado/);
+  assert.throws(() => c.handlers["tutorial:action"]({ sender: {} }, "enable"), /rechazado/);
+  let s = await get();
+  assert.equal(s.enabled, false); assert.equal(s.binding, null); assert.equal(s.voicePhase, "off");
+  await c.handlers["tutorial:action"]({ sender: w.webContents }, "voice");
+  s = await get();
+  assert.equal(s.enabled, true, "activar la voz activa también el ingeniero"); assert.equal(s.voiceOn, true);
+  const app = { senderFrame: { url: "file:///x/dist/index.html" }, sender: {} };
+  await c.handlers["engineer:report"](app, { voice: { phase: "downloading", pct: 42.4 }, heard: { text: "última vuelta", command: "lastLap" } });
+  s = await get();
+  assert.equal(s.voicePhase, "downloading"); assert.equal(s.voicePct, 42);
+  assert.equal(s.heard.text, "última vuelta"); assert.equal(s.heard.command, "lastLap");
+  await c.handlers["engineer:report"](app, { voice: { phase: "ready" } });
+  assert.equal((await get()).voicePhase, "ready");
+  await c.handlers["engineer:report"](app, { voice: { phase: "<script>" }, heard: { text: 5 } }); // basura: se ignora
+  s = await get();
+  assert.equal(s.voicePhase, "ready"); assert.equal(s.heard.text, "última vuelta");
+  assert.throws(() => c.handlers["engineer:report"]({ senderFrame: { url: "https://evil.example/" }, sender: {} }, { heard: { text: "x" } }), /./, "solo desde la app");
+});
