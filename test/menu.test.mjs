@@ -246,3 +246,16 @@ test("Tutorial: IPC solo para su ventana; refleja botón, voz y lo que ha oído"
   assert.equal(s.voicePhase, "ready"); assert.equal(s.heard.text, "última vuelta");
   assert.throws(() => c.handlers["engineer:report"]({ senderFrame: { url: "https://evil.example/" }, sender: {} }, { heard: { text: "x" } }), /./, "solo desde la app");
 });
+
+test("la fase de la voz queda en el log (sirve para diagnosticar desde el informe beta)", async () => {
+  const c = await loadMenus("1");
+  const lines = [];
+  const orig = console.log; console.log = (...a) => { lines.push(a.join(" ")); };
+  try {
+    const app = { senderFrame: { url: "file:///x/dist/index.html" }, sender: {} };
+    await c.handlers["engineer:report"](app, { voice: { phase: "loading", message: "modelo" } });
+    await c.handlers["engineer:report"](app, { voice: { phase: "loading", message: "modelo" } }); // repetido: no se vuelve a escribir
+    await c.handlers["engineer:report"](app, { voice: { phase: "error", message: "No encuentro el micrófono" } });
+  } finally { console.log = orig; }
+  assert.deepEqual(lines.filter((l) => /voz del ingeniero/.test(l)), ["[iFuel] voz del ingeniero: loading · modelo", "[iFuel] voz del ingeniero: error · No encuentro el micrófono"]);
+});

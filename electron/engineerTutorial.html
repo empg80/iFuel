@@ -62,7 +62,7 @@ function render(){
     else if (ph === "ready") body.append(state("ok", "✔", "Voz lista", "Ya puedes hablarle al ingeniero."));
     else if (ph === "error") body.append(state("bad", "✖", "Error con la voz", st.voiceMessage || st.download?.message || "Revisa la conexión y vuelve a activarla.", { id: "voice", label: "Reintentar" }));
     else if (ph === "downloading" || st.download?.state === "downloading") body.append(state("warn", "⇩", "Descargando voz…", (st.voicePct ?? st.download?.pct ?? 0) + " %"));
-    else body.append(state("warn", "…", "Cargando la voz…", "Unos segundos."));
+    else body.append(state("warn", "…", "Cargando la voz…", (st.voiceMessage ? "Paso: " + st.voiceMessage + ". " : "") + "La primera vez puede tardar hasta un minuto."));
     body.append(el("p", "note", "El permiso del micrófono es solo para la voz del ingeniero. Se usa el micrófono predeterminado de Windows."));
   } else if (step === 3) {
     body.append(el("h1", "", "Pruébalo"),

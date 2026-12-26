@@ -585,6 +585,10 @@ const VOICE_PHASES = ["off", "downloading", "loading", "ready", "error"];
 handleTrusted("engineer:report", (_e, p) => {
   if (typeof p !== "object" || p === null) return;
   if (p.voice && VOICE_PHASES.includes(p.voice.phase)) {
+    // queda en el log del informe beta: los errores del renderer no se recogen en ningún otro sitio
+    if (engineerLive.voicePhase !== p.voice.phase || (typeof p.voice.message === "string" && p.voice.message !== engineerLive.voiceMessage)) {
+      console.log(`[iFuel] voz del ingeniero: ${p.voice.phase}${typeof p.voice.message === "string" && p.voice.message ? ` · ${p.voice.message.slice(0, 160)}` : ""}`);
+    }
     engineerLive.voicePhase = p.voice.phase;
     engineerLive.voicePct = typeof p.voice.pct === "number" ? Math.max(0, Math.min(100, Math.round(p.voice.pct))) : null;
     engineerLive.voiceMessage = typeof p.voice.message === "string" ? p.voice.message.slice(0, 160) : "";
@@ -598,7 +602,7 @@ function openEngineerTutorial() {
   markTutorialSeen();
   if (tutorialWindow && !tutorialWindow.isDestroyed()) { tutorialWindow.focus(); return; }
   tutorialWindow = new BrowserWindow({
-    width: 540, height: 560, title: "iFuel · Tutorial del ingeniero", autoHideMenuBar: true, backgroundColor: "#0b0f14",
+    width: 560, height: 700, title: "iFuel · Tutorial del ingeniero", autoHideMenuBar: true, backgroundColor: "#0b0f14",
     webPreferences: { preload: path.join(__dirname, "engineerTutorialPreload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   tutorialWindow.setMenu(null);
@@ -697,7 +701,7 @@ function startPtt() {
 function openAssignWindow() {
   if (assignWindow && !assignWindow.isDestroyed()) { assignWindow.focus(); return; }
   assignWindow = new BrowserWindow({
-    width: 440, height: 340, title: "iFuel · Asignar botón de hablar", autoHideMenuBar: true, backgroundColor: "#0b0f14", alwaysOnTop: true,
+    width: 440, height: 400, title: "iFuel · Asignar botón de hablar", autoHideMenuBar: true, backgroundColor: "#0b0f14", alwaysOnTop: true,
     webPreferences: { preload: path.join(__dirname, "joyAssignPreload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   assignWindow.setMenu(null);
@@ -741,7 +745,7 @@ function openJoyDiag() {
   startPtt();
   if (joyDiagWindow && !joyDiagWindow.isDestroyed()) { joyDiagWindow.focus(); return; }
   joyDiagWindow = new BrowserWindow({
-    width: 420, height: 460, title: "iFuel · Botones del volante", autoHideMenuBar: true, backgroundColor: "#0b0f14",
+    width: 420, height: 540, title: "iFuel · Botones del volante", autoHideMenuBar: true, backgroundColor: "#0b0f14",
     webPreferences: { preload: path.join(__dirname, "joyDiagPreload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   joyDiagWindow.setMenu(null);

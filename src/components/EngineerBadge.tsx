@@ -14,7 +14,7 @@ export const EngineerPill: React.FC<{ className?: string }> = ({ className = "" 
   let sub = listening ? "suelta el botón al terminar" : bindings === 0 ? "sin botón asignado" : voice ? "mantén el botón y habla" : "mantén el botón (voz desactivada)";
   if (voice && !listening) {
     if (ui.phase === "downloading") { state = "warn"; text = "Descargando voz…"; sub = ui.pct ? `${ui.pct} % · solo la primera vez` : "solo la primera vez"; }
-    else if (ui.phase === "loading") { state = "warn"; text = "Cargando voz…"; sub = "un momento"; }
+    else if (ui.phase === "loading") { state = "warn"; text = "Cargando voz…"; sub = ui.message ? `${ui.message} · un momento` : "un momento"; }
     else if (ui.phase === "error") { state = "warn"; text = "Voz no disponible"; sub = (ui.message ?? "error").slice(0, 60); }
   }
   return (

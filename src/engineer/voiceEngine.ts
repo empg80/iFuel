@@ -13,7 +13,11 @@ export type VoiceEngineOpts = {
 
 /** Dependencias del navegador, sustituibles en los tests. */
 export type VoiceDeps = {
-  createModel: (url: string) => Promise<Model>;
+  /** `onCreated` entrega el modelo en cuanto existe, para poder pararlo si la carga se agota. */
+  createModel: (url: string, onCreated?: (m: Model) => void) => Promise<Model>;
+  /** Borra la caché que Vosk deja en IndexedDB (ver clearVoskCache). */
+  clearCache: () => Promise<void>;
+  timeouts: { model: number; mic: number };
   mediaDevices: Pick<MediaDevices, "getUserMedia" | "enumerateDevices">;
   AudioContextCtor: typeof AudioContext;
 };
@@ -32,12 +36,55 @@ const TAIL_MS = 250; // la gente suelta el botón justo al terminar la última p
 const RESULT_TIMEOUT_MS = 1500;
 const CHUNK = 2048;
 
-// vosk-browser es CommonJS: según el empaquetado, createModel llega como export con nombre o dentro de default
-async function loadVosk(): Promise<(url: string) => Promise<Model>> {
-  const mod = (await import("vosk-browser")) as unknown as { createModel?: (u: string) => Promise<Model>; default?: { createModel?: (u: string) => Promise<Model> } };
-  const fn = mod.createModel ?? mod.default?.createModel;
-  if (!fn) throw new Error("No se pudo cargar el motor de voz");
-  return fn;
+const MODEL_TIMEOUT_MS = 180_000; // descomprimir y cargar el modelo puede tardar en un PC lento
+const MIC_TIMEOUT_MS = 20_000;
+
+type ModelCtor = new (url: string, logLevel?: number) => Model;
+type ModelEvents = { on: (ev: string, fn: (m: { result?: boolean }) => void) => void };
+
+// vosk-browser es CommonJS: según el empaquetado, Model llega como export con nombre o dentro de default.
+// Se usa Model en vez de createModel porque createModel ignora los errores del worker y la promesa no termina nunca.
+async function loadVosk(): Promise<DepsCreateModel> {
+  const mod = (await import("vosk-browser")) as unknown as { Model?: ModelCtor; default?: { Model?: ModelCtor } };
+  const M = mod.Model ?? mod.default?.Model;
+  if (!M) throw new Error("No se pudo cargar el motor de voz");
+  return (url, onCreated) => new Promise<Model>((resolve, reject) => {
+    const m = new M(url, -1);
+    onCreated?.(m);
+    let settled = false;
+    const fail = (msg: string) => { if (settled) return; settled = true; try { m.terminate(); } catch { /* ya parado */ } reject(new Error(msg)); };
+    (m as unknown as ModelEvents).on("load", (e) => { if (e.result) { settled = true; resolve(m); } else fail("El reconocedor no pudo cargar el modelo de voz"); });
+    (m as unknown as ModelEvents).on("error", () => fail("El reconocedor falló al cargar el modelo de voz"));
+  });
+}
+type DepsCreateModel = VoiceDeps["createModel"];
+
+/**
+ * Vosk guarda el modelo ya extraído en IndexedDB ("/vosk") con una ruta que depende de la URL del blob, que cambia en cada arranque:
+ * cada vez se vuelve a extraer y la copia anterior se queda (unos 60 MB por arranque, y se cargan todas al empezar).
+ * Se borra antes de crear el modelo; si no se puede (otra ventana la usa), se sigue igualmente.
+ */
+export function clearVoskCache(): Promise<void> {
+  if (typeof indexedDB === "undefined") return Promise.resolve();
+  return new Promise((resolve) => {
+    const t = setTimeout(resolve, 4000);
+    const done = () => { clearTimeout(t); resolve(); };
+    try { const q = indexedDB.deleteDatabase("/vosk"); q.onsuccess = done; q.onerror = done; q.onblocked = done; } catch { done(); }
+  });
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number, message: string, onTimeout?: () => void): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => { onTimeout?.(); reject(new Error(message)); }, ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
+
+function micMessage(err: unknown): string {
+  const name = (err as { name?: string } | null)?.name;
+  if (name === "NotAllowedError" || name === "SecurityError") return "No tengo permiso para usar el micrófono (Windows → Privacidad → Micrófono)";
+  if (name === "NotFoundError" || name === "OverconstrainedError") return "No encuentro el micrófono";
+  return err instanceof Error ? err.message : String(err);
 }
 
 export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDeps>): VoiceEngine {
@@ -69,18 +116,23 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
   }
 
   async function doStart() {
+    let created: Model | null = null;
     try {
       opts.onState({ phase: "downloading" });
       const bytes = await opts.loadModelBytes();
       if (stopped) return;
-      opts.onState({ phase: "loading" });
+      opts.onState({ phase: "loading", message: "modelo" });
+      await (deps?.clearCache ?? clearVoskCache)();
       const url = URL.createObjectURL(new Blob([bytes as BlobPart]));
       try {
         const createModel = deps?.createModel ?? (await loadVosk());
-        model = await createModel(url);
+        model = await withTimeout(createModel(url, (m) => { created = m; }), deps?.timeouts?.model ?? MODEL_TIMEOUT_MS,
+          "El modelo de voz tardó demasiado en cargar. Desactiva y vuelve a activar la voz.", () => { try { created?.terminate(); } catch { /* ya parado */ } });
       } finally { URL.revokeObjectURL(url); }
       if (stopped) { model?.terminate(); model = null; return; }
-      stream = await openMic();
+      opts.onState({ phase: "loading", message: "micrófono" });
+      stream = await withTimeout(openMic().catch((e) => { throw new Error(micMessage(e)); }), deps?.timeouts?.mic ?? MIC_TIMEOUT_MS,
+        "No he podido abrir el micrófono (¿permiso de Windows o dispositivo ocupado?)");
       ctx = new (deps?.AudioContextCtor ?? AudioContext)({ sampleRate: SAMPLE_RATE });
       const src = ctx.createMediaStreamSource(stream);
       node = ctx.createScriptProcessor(CHUNK, 1, 1);
@@ -93,6 +145,8 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
       node.connect(ctx.destination); // ScriptProcessor solo funciona conectado; no emite sonido (salida en silencio)
       opts.onState({ phase: "ready" });
     } catch (err) {
+      try { model?.terminate(); } catch { /* ya parado */ }
+      model = null;
       opts.onState({ phase: "error", message: err instanceof Error ? err.message : String(err) });
       throw err;
     }

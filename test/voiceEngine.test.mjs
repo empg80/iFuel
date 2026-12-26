@@ -5,8 +5,8 @@ import { createVoiceEngine } from "../src/engineer/voiceEngine.ts";
 globalThis.URL.createObjectURL ??= () => "blob:x";
 globalThis.URL.revokeObjectURL ??= () => {};
 
-function rig({ say = ["añade seis litros"], fail = null } = {}) {
-  const log = { states: [], fed: 0, grammar: null, rate: null, removed: 0, stopped: 0, terminated: 0, closed: 0, deviceIds: [] };
+function rig({ say = ["añade seis litros"], fail = null, hangMic = false, hangModel = false, timeouts } = {}) {
+  const log = { states: [], msgs: [], cleared: 0, clearedBeforeModel: null, fed: 0, grammar: null, rate: null, removed: 0, stopped: 0, terminated: 0, closed: 0, deviceIds: [] };
   let processor;
   class Rec {
     constructor(rate, grammar) { log.rate = rate; log.grammar = JSON.parse(grammar); this.h = []; }
@@ -25,10 +25,12 @@ function rig({ say = ["añade seis litros"], fail = null } = {}) {
     createScriptProcessor() { processor = { connect() {}, disconnect() {}, onaudioprocess: null }; return processor; }
   }
   const deps = {
-    createModel: async () => { if (fail) throw new Error(fail); return model; },
+    createModel: async () => { log.clearedBeforeModel = log.cleared; if (hangModel) return new Promise(() => {}); if (fail) throw new Error(fail); return model; },
+    clearCache: async () => { log.cleared++; },
+    timeouts,
     AudioContextCtor: AC,
     mediaDevices: {
-      getUserMedia: async (c) => { log.deviceIds.push(c.audio.deviceId?.exact ?? "default"); return { getAudioTracks: () => [track], getTracks: () => [track] }; },
+      getUserMedia: async (c) => { if (hangMic) return new Promise(() => {}); log.deviceIds.push(c.audio.deviceId?.exact ?? "default"); return { getAudioTracks: () => [track], getTracks: () => [track] }; },
       enumerateDevices: async () => [{ kind: "audioinput", label: "Micro USB Blue Yeti", deviceId: "yeti" }, { kind: "audioinput", label: "Realtek", deviceId: "default" }],
     },
   };
@@ -36,7 +38,7 @@ function rig({ say = ["añade seis litros"], fail = null } = {}) {
     loadModelBytes: async () => new Uint8Array([1, 2, 3]),
     getGrammar: () => ["última vuelta", "[unk]"],
     getMicName: () => rig.mic ?? "",
-    onState: (s) => log.states.push(s.phase),
+    onState: (s) => { log.states.push(s.phase); log.msgs.push(s.message ?? null); },
   }, deps);
   const feed = () => processor.onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(2048) } });
   return { eng, log, feed };
@@ -46,7 +48,8 @@ test("start: descarga, carga, abre el micro y queda lista", async () => {
   rig.mic = "";
   const { eng, log } = rig();
   await eng.start();
-  assert.deepEqual(log.states, ["downloading", "loading", "ready"]);
+  assert.deepEqual(log.states, ["downloading", "loading", "loading", "ready"]);
+  assert.deepEqual(log.msgs.slice(1, 3), ["modelo", "micrófono"], "cada etapa de la carga se indica");
   assert.equal(eng.isReady(), true);
   assert.deepEqual(log.deviceIds, ["default"]);
 });
@@ -105,4 +108,30 @@ test("stop libera micro, audio y modelo", async () => {
   eng.stop();
   assert.equal(log.stopped >= 1 && log.closed === 1 && log.terminated === 1, true);
   assert.equal(eng.isReady(), false);
+});
+
+test("limpia la caché de Vosk antes de cargar el modelo (si no, se acumulan ~60 MB por arranque)", async () => {
+  const { eng, log } = rig();
+  await eng.start();
+  assert.equal(log.cleared, 1);
+  assert.equal(log.clearedBeforeModel, 1);
+});
+test("modelo que no termina de cargar: error visible, no se queda en «Cargando»", async () => {
+  const { eng, log } = rig({ hangModel: true, timeouts: { model: 30, mic: 30 } });
+  await assert.rejects(eng.start(), /modelo/);
+  assert.equal(log.states.at(-1), "error");
+  assert.match(log.msgs.at(-1), /modelo de voz/);
+  assert.equal(eng.isReady(), false);
+});
+test("micrófono que no responde: error visible y se libera el modelo", async () => {
+  const { eng, log } = rig({ hangMic: true, timeouts: { model: 30, mic: 30 } });
+  await assert.rejects(eng.start(), /micr/);
+  assert.equal(log.states.at(-1), "error");
+  assert.match(log.msgs.at(-1), /micrófono/);
+  assert.equal(log.terminated, 1, "no deja el reconocedor cargado en memoria");
+});
+test("si el modelo falla con un mensaje propio, se muestra", async () => {
+  const { eng, log } = rig({ fail: "boom" });
+  await assert.rejects(eng.start(), /boom/);
+  assert.equal(log.msgs.at(-1), "boom");
 });
