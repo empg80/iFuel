@@ -5,6 +5,7 @@ import type { IfuelState } from "./useIfuelWebSocket";
 import type { StandingsRow } from "./types/standings";
 import { RaceStandingsWidgetContainer } from "./components/RaceStandingsWidgetContainer";
 import { PitboardHeader } from "./components/pitboard/PitboardHeader";
+import { EngineerPill } from "./components/EngineerBadge";
 import { AlertStrip } from "./components/pitboard/AlertStrip";
 import { LastLapsCard } from "./components/pitboard/LastLapsCard";
 import { TrackBar } from "./components/pitboard/TrackBar";
@@ -79,6 +80,7 @@ export const PitboardLayout: React.FC<PitboardLayoutProps> = ({ state, raceStand
         {([["strategy", "Estrategia"], ["dashboard", "Dashboard"], ["planner", "Planificador"], ["analysis", "Análisis"]] as const).map(([v, l]) => (
           <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? "on" : ""} onClick={() => pick(v)}>{l}</button>
         ))}
+        <EngineerPill />
       </div>
       <div className="pb-area-head">
         <PitboardHeader

@@ -223,6 +223,7 @@ const DEFAULT_OVERLAY_STATE = {
   yellowVisible: true,
   pitClearAirVisible: true,
   rejoinVisible: true,
+  engineerBadgeVisible: true,
   standingsVisible: true,
   standingsIrDelta: true, // muestra la variación de iRating estimada en la clasificación (solo en carrera)
   driverVisible: true,
@@ -244,6 +245,7 @@ const DEFAULT_OVERLAY_STATE = {
   relativeScale: 1,
   pitClearScale: 1,
   rejoinScale: 1,
+  engineerBadgeScale: 1,
   yellowScale: 1,
   standingsScale: 1,
   driverScale: 1,
@@ -278,6 +280,7 @@ function validateOverlayState(candidate) {
     "yellowVisible",
     "pitClearAirVisible",
     "rejoinVisible",
+    "engineerBadgeVisible",
     "engineerEnabled",
     "standingsVisible",
     "standingsIrDelta",
@@ -299,6 +302,7 @@ function validateOverlayState(candidate) {
     "relativeScale",
     "pitClearScale",
     "rejoinScale",
+    "engineerBadgeScale",
     "yellowScale",
     "standingsScale",
     "driverScale",
@@ -544,30 +548,69 @@ function writePttBindings(bindings) {
   fs.writeFileSync(engineerConfigPath, JSON.stringify(user, null, 2), "utf8");
   pushEngineerConfig();
 }
-const joystick = createJoystickService({
-  onButton: (e) => {
-    if (pttAssign) { pttAssign.onButton(e); return; }
-    if (!overlayState.engineerEnabled) return;
-    if (!bindingMatches(readEngineerConfig().pttBindings, e.dev, e.button)) return;
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("engineer:ptt", { state: e.type });
-  },
-});
+// Estado de la ventana de asignación: waiting | done | timeout | error
+let assignUi = null;
+let assignWindow = null;
+const ASSIGN_MS = 15000;
+function onJoystickButton(e) {
+  if (pttAssign) { pttAssign.onButton(e); return; }
+  // tras asignar, la ventana deja comprobar el botón: se marca "pulsado" mientras se mantiene
+  if (assignUi?.phase === "done" && bindingMatches([assignUi.binding], e.dev, e.button)) assignUi.held = e.type === "down";
+  if (!overlayState.engineerEnabled) return;
+  if (!bindingMatches(readEngineerConfig().pttBindings, e.dev, e.button)) return;
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("engineer:ptt", { state: e.type });
+}
+if (process.env.IFUEL_TEST_HOOKS) globalThis.__ifuelTest = { feedButton: onJoystickButton }; // solo tests
+const joystick = createJoystickService({ onButton: onJoystickButton });
 let pttStarted = false;
 function startPtt() {
   if (pttStarted) return; // SDL solo se carga si se usa el ingeniero (módulo nativo: no se toca si nadie lo activa)
   pttStarted = true;
-  if (process.env.IFUEL_NO_JOYSTICK) { joystickStatus = { ok: false, reason: "desactivado" }; return; } // tests: SDL mantiene vivo el proceso
-  joystickStatus = joystick.start(); if (!joystickStatus.ok) console.warn("[iFuel] mandos no disponibles:", joystickStatus.reason); }
+  // tests: SDL real mantiene vivo el proceso ("fake" = mandos disponibles sin SDL, se alimentan con __ifuelTest.feedButton)
+  if (process.env.IFUEL_NO_JOYSTICK) { joystickStatus = process.env.IFUEL_NO_JOYSTICK === "fake" ? { ok: true } : { ok: false, reason: "desactivado" }; return; }
+  joystickStatus = joystick.start();
+  if (!joystickStatus.ok) console.warn("[iFuel] mandos no disponibles:", joystickStatus.reason);
+}
+function openAssignWindow() {
+  if (assignWindow && !assignWindow.isDestroyed()) { assignWindow.focus(); return; }
+  assignWindow = new BrowserWindow({
+    width: 440, height: 340, title: "iFuel · Asignar botón de hablar", autoHideMenuBar: true, backgroundColor: "#0b0f14", alwaysOnTop: true,
+    webPreferences: { preload: path.join(__dirname, "joyAssignPreload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  assignWindow.setMenu(null);
+  hardenWebContents(assignWindow);
+  assignWindow.on("closed", () => { assignWindow = null; if (pttAssign) pttAssign.cancel(); });
+  assignWindow.loadFile(path.join(__dirname, "joyAssign.html"));
+}
 function assignPttButton() {
   startPtt();
-  if (!joystickStatus.ok) { notify("iFuel: ingeniero", `No se pueden leer los mandos: ${joystickStatus.reason}`); return; }
   if (pttAssign) pttAssign.cancel();
-  notify("iFuel: ingeniero", "Pulsa ahora el botón del volante que quieres usar para hablar (10 s).");
-  pttAssign = createAssignSession(10000, (b) => {
+  openAssignWindow();
+  if (!joystickStatus.ok) { assignUi = { phase: "error", reason: joystickStatus.reason }; return; }
+  assignUi = { phase: "waiting", deadline: Date.now() + ASSIGN_MS };
+  pttAssign = createAssignSession(ASSIGN_MS, (b) => {
     pttAssign = null;
-    if (!b) { notify("iFuel: ingeniero", "No se detectó ningún botón. Usa «Ver botones del volante» para comprobar que el volante se ve."); return; }
-    writePttBindings(normalizeBindings([...readEngineerConfig().pttBindings, b]));
-    notify("iFuel: ingeniero", `Botón asignado: ${b.name || "dispositivo"} · botón ${b.button}.`);
+    if (!b) { assignUi = { phase: "timeout" }; return; }
+    const before = readEngineerConfig().pttBindings;
+    writePttBindings(normalizeBindings([...before, b]));
+    assignUi = { phase: "done", binding: b, held: false, already: before.some((x) => x.guid === b.guid && x.button === b.button) };
+  });
+}
+handleTrusted_assign();
+function handleTrusted_assign() {
+  const fromAssignWindow = (event) => {
+    if (!assignWindow || assignWindow.isDestroyed() || event.sender !== assignWindow.webContents) throw new Error("IPC rechazado: origen no permitido");
+  };
+  ipcMain.handle("joyassign:get", (event) => {
+    fromAssignWindow(event);
+    const u = assignUi ?? { phase: "error", reason: "sin iniciar" };
+    return { ...u, secondsLeft: u.phase === "waiting" ? Math.max(0, Math.ceil((u.deadline - Date.now()) / 1000)) : 0 };
+  });
+  ipcMain.handle("joyassign:action", (event, action) => {
+    fromAssignWindow(event);
+    if (action === "retry") assignPttButton();
+    else if (action === "close" && !assignWindow.isDestroyed()) assignWindow.close();
+    else if (action === "diag") openJoyDiag();
   });
 }
 let joyDiagWindow = null;
@@ -778,6 +821,7 @@ const allowedKeys = new Set([
   "yellowVisible",
   "pitClearAirVisible",
   "rejoinVisible",
+  "engineerBadgeVisible",
   "engineerEnabled",
   "standingsVisible",
   "standingsIrDelta",
@@ -795,6 +839,7 @@ const allowedKeys = new Set([
   "relativeScale",
   "pitClearScale",
   "rejoinScale",
+  "engineerBadgeScale",
   "yellowScale",
   "standingsScale",
   "driverScale",
@@ -1506,6 +1551,7 @@ function buildMenuTemplate() {
         widget("Bandera amarilla", "yellowVisible", "yellowScale"),
         widget("Pit Clear Air (beta)", "pitClearAirVisible", "pitClearScale"),
         widget("Rejoin (fuera de pista)", "rejoinVisible", "rejoinScale"),
+        widget("Ingeniero (indicador de activo)", "engineerBadgeVisible", "engineerBadgeScale"),
       ],
     },
     {

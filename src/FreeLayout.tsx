@@ -10,6 +10,7 @@ import { PitHelperPanel } from "./components/PitHelperPanel";
 import { FastTrafficBanner } from "./components/FastTrafficBanner";
 import { YellowFlagWidgetContainer } from "./components/YellowFlagWidgetContainer";
 import { RejoinWidget } from "./components/RejoinWidget";
+import { EngineerBadge } from "./components/EngineerBadge";
 import { PitClearAirWidgetContainer } from "./components/PitClearAirWidgetContainer";
 import { FreeInfoWidgets } from "./components/FreeInfoWidgets";
 import { QuickWidgetPanel } from "./components/QuickWidgetPanel";
@@ -106,6 +107,7 @@ export const FreeLayout: React.FC<FreeLayoutProps> = ({
       <FastTrafficBanner state={state} />
       <PitHelperPanel helper={state?.pitHelper} />
       <RejoinWidget rejoin={state?.rejoin} />
+      <EngineerBadge />
       <YellowFlagWidgetContainer state={state} isConnected={isConnected} />
 
       {layoutMode !== "replay" && (

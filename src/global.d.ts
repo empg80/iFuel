@@ -10,6 +10,8 @@ declare global {
     rejoinVisible?: boolean;
     engineerEnabled?: boolean;
     rejoinScale?: number;
+    engineerBadgeVisible?: boolean;
+    engineerBadgeScale?: number;
     standingsVisible?: boolean;
     standingsIrDelta?: boolean;
     driverVisible?: boolean;
@@ -65,11 +67,11 @@ declare global {
     getState?(): Promise<IfuelOverlayState>;
     getScreens?(): { x: number; y: number; width: number; height: number; primary?: boolean }[];
     updateState?(partial: Partial<IfuelOverlayState>): Promise<unknown>;
-    getEngineerConfig?(): Promise<{ phrases: Record<string, string>; fuelStep: number; fuelBigStep: number }>;
+    getEngineerConfig?(): Promise<{ phrases: Record<string, string>; fuelStep: number; fuelBigStep: number; pttBindings?: { guid: string; name: string; button: number }[] }>;
     pitCommand?(cmd: unknown): Promise<{ ok: boolean; reason?: string }>;
     onEngineerCommand?(callback: (id: string) => void): () => void;
     onEngineerPtt?(callback: (p: { state: "down" | "up" }) => void): () => void;
-    onEngineerConfig?(callback: (cfg: { phrases: Record<string, string>; fuelStep: number; fuelBigStep: number }) => void): () => void;
+    onEngineerConfig?(callback: (cfg: { phrases: Record<string, string>; fuelStep: number; fuelBigStep: number; pttBindings?: { guid: string; name: string; button: number }[] }) => void): () => void;
     getSpotterPhrases?(): Promise<unknown>;
     onSpotterPhrases?(callback: (phrases: unknown) => void): () => void;
     ibtList?(): Promise<{ dir: string; exists: boolean; files: { path: string; name: string; size: number; mtimeMs: number }[] }>;

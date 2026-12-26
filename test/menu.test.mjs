@@ -1,22 +1,23 @@
 // Menús de electron/main.cjs con Electron simulado: barra de la ventana y bandeja deben tener las mismas entradas.
-import { test } from "node:test";
+import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import Module, { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-process.env.IFUEL_NO_JOYSTICK = "1";
+process.env.IFUEL_TEST_HOOKS = "1";
 
-async function loadMenus() {
+async function loadMenus(joy = "1") {
+  process.env.IFUEL_NO_JOYSTICK = joy;
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), "ifuel-menu-"));
-  const out = { appMenu: null, trayMenu: null, notifications: [], windows: [], handlers: {} };
+  const out = { appMenu: null, trayMenu: null, notifications: [], windows: [], handlers: {}, sent: [], userData };
   let ready; const readyPromise = new Promise((r) => (ready = r));
   const win = (opts) => {
     const w = { opts, loaded: null, on() {}, once() {}, isVisible: () => true, hide() {}, show() {}, showInactive() {}, isDestroyed: () => false, focus() {}, setMenu() {},
       setIgnoreMouseEvents() {}, setAlwaysOnTop() {}, setBounds() {}, setFocusable() {}, setVisibleOnAllWorkspaces() {}, getBounds: () => ({ x: 0, y: 0, width: 1920, height: 1080 }),
       moveTop() {}, setSkipTaskbar() {}, close() {}, destroy() {}, loadFile(f) { w.loaded = f; }, loadURL() {},
-      webContents: { on() {}, once() {}, send() {}, setWindowOpenHandler() {}, closeDevTools() {}, openDevTools() {}, isDestroyed: () => false } };
+      webContents: { on() {}, once() {}, send: (ch, arg) => { out.sent.push([ch, arg]); }, setWindowOpenHandler() {}, closeDevTools() {}, openDevTools() {}, isDestroyed: () => false } };
     out.windows.push(w); return w;
   };
   const electron = {
@@ -45,7 +46,7 @@ async function loadMenus() {
 
 const labels = (items) => items.map((i) => (i.type === "separator" ? "---" : i.label));
 const top = (menu, label) => menu.find((i) => i.label === label);
-const ctx = await loadMenus();
+const ctx = await loadMenus("1");
 
 test("menú de la ventana: aparece Ingeniero con sus opciones", () => {
   assert.ok(ctx.appMenu, "se creó el menú de la ventana");
@@ -80,13 +81,6 @@ test("todas las entradas del menú de la ventana tienen submenú o acción", () 
   walk(ctx.appMenu, "");
   assert.deepEqual(bad, []);
 });
-test("Ingeniero → Asignar sin mandos disponibles avisa en vez de fallar", () => {
-  const item = top(ctx.appMenu, "Ingeniero").submenu.find((i) => /Asignar botón/.test(i.label));
-  const before = ctx.notifications.length;
-  item.click();
-  assert.equal(ctx.notifications.length, before + 1);
-  assert.match(ctx.notifications.at(-1).body, /No se pueden leer los mandos/);
-});
 test("Ingeniero → Ver botones abre la ventana de diagnóstico y el IPC responde", async () => {
   const item = top(ctx.appMenu, "Ingeniero").submenu.find((i) => /Ver botones/.test(i.label));
   const n = ctx.windows.length;
@@ -105,4 +99,73 @@ test("ingeniero.json se crea con pttBindings vacío", () => {
   const cfg = ctx.handlers["engineer:get-config"];
   assert.ok(cfg, "IPC engineer:get-config registrado");
 });
-setTimeout(() => process.exit(process.exitCode ?? 0), 100).unref?.();
+const find = (ctxx, rx) => top(ctxx.appMenu, "Ingeniero").submenu.find((i) => rx.test(i.label));
+const dev = { key: "1", guid: "gSimagic", name: "Simagic Alpha Mini" };
+
+test("Asignar sin mandos legibles: abre la ventana con el motivo", async () => {
+  const off = await loadMenus("1");
+  const n = off.windows.length;
+  find(off, /Asignar botón/).click();
+  const w = off.windows[n];
+  assert.match(w.loaded, /joyAssign\.html$/);
+  const u = await off.handlers["joyassign:get"]({ sender: w.webContents });
+  assert.equal(u.phase, "error");
+  assert.match(u.reason, /desactivado/);
+});
+
+test("Asignar: espera, detecta el botón, lo guarda y confirma; luego se puede comprobar", async () => {
+  const c = await loadMenus("fake");
+  const n = c.windows.length;
+  find(c, /Asignar botón/).click();
+  const w = c.windows[n];
+  assert.match(w.loaded, /joyAssign\.html$/);
+  assert.match(w.opts.webPreferences.preload, /joyAssignPreload\.cjs$/);
+  const get = () => c.handlers["joyassign:get"]({ sender: w.webContents });
+  let u = await get();
+  assert.equal(u.phase, "waiting");
+  assert.ok(u.secondsLeft > 0 && u.secondsLeft <= 15);
+  globalThis.__ifuelTest.feedButton({ type: "down", dev, button: 5 });
+  u = await get();
+  assert.equal(u.phase, "done");
+  assert.deepEqual(u.binding, { guid: "gSimagic", name: "Simagic Alpha Mini", button: 5 });
+  assert.equal(u.already, false);
+  const saved = JSON.parse(fs.readFileSync(path.join(c.userData, "ingeniero.json"), "utf8"));
+  assert.deepEqual(saved.pttBindings, [{ guid: "gSimagic", name: "Simagic Alpha Mini", button: 5 }]);
+  globalThis.__ifuelTest.feedButton({ type: "up", dev, button: 5 });
+  globalThis.__ifuelTest.feedButton({ type: "down", dev, button: 5 });
+  assert.equal((await get()).held, true, "comprobación: aparece pulsado");
+  globalThis.__ifuelTest.feedButton({ type: "up", dev, button: 5 });
+  assert.equal((await get()).held, false);
+  assert.throws(() => c.handlers["joyassign:get"]({ sender: {} }), /rechazado/);
+  // asignar el mismo botón otra vez no duplica y lo avisa
+  await c.handlers["joyassign:action"]({ sender: w.webContents }, "retry");
+  globalThis.__ifuelTest.feedButton({ type: "down", dev, button: 5 });
+  u = await get();
+  assert.equal(u.already, true);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(c.userData, "ingeniero.json"), "utf8")).pttBindings.length, 1);
+});
+
+test("el botón asignado solo manda engineer:ptt con el ingeniero activado", async () => {
+  const c = await loadMenus("fake");
+  find(c, /Asignar botón/).click();
+  globalThis.__ifuelTest.feedButton({ type: "down", dev, button: 7 });
+  globalThis.__ifuelTest.feedButton({ type: "up", dev, button: 7 });
+  c.sent.length = 0;
+  globalThis.__ifuelTest.feedButton({ type: "down", dev, button: 7 });
+  globalThis.__ifuelTest.feedButton({ type: "up", dev, button: 7 });
+  assert.equal(c.sent.filter(([ch]) => ch === "engineer:ptt").length, 0, "desactivado: no hace nada");
+  find(c, /Activar ingeniero/).click({ checked: true });
+  c.sent.length = 0;
+  globalThis.__ifuelTest.feedButton({ type: "down", dev, button: 7 });
+  globalThis.__ifuelTest.feedButton({ type: "up", dev, button: 7 });
+  globalThis.__ifuelTest.feedButton({ type: "down", dev, button: 9 }); // otro botón: ignorado
+  assert.deepEqual(c.sent.filter(([ch]) => ch === "engineer:ptt").map(([, p]) => p.state), ["down", "up"]);
+});
+
+test("Widgets: existe el indicador del ingeniero (visible/tamaño)", () => {
+  const w = top(ctx.appMenu, "Widgets").submenu.find((i) => /Ingeniero/.test(i.label));
+  assert.ok(w, "falta el indicador en el menú Widgets");
+});
+
+// main.cjs deja vigilantes de ficheros activos: se cierra el proceso al terminar los tests
+after(() => { setTimeout(() => process.exit(process.exitCode ?? 0), 50); });

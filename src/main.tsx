@@ -14,6 +14,7 @@ import "./styles/fuel-saving.css";
 import "./styles/dashboard.css";
 import "./styles/pit-helper.css";
 import "./styles/rejoin.css";
+import "./styles/engineer.css";
 import "./styles/replay-theme.css";
 import "@fontsource/barlow-condensed/latin-500.css";
 import "@fontsource/barlow-condensed/latin-600.css";
