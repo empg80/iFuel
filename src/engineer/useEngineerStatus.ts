@@ -3,7 +3,7 @@ import { useOverlayState } from "../contexts/useOverlayState";
 
 /** Estado visible del ingeniero: activado, botones asignados y si se está manteniendo el botón de hablar. */
 export function useEngineerStatus() {
-  const o = useOverlayState() as { engineerEnabled?: boolean };
+  const o = useOverlayState() as { engineerEnabled?: boolean; engineerVoice?: boolean };
   const [bindings, setBindings] = useState(0);
   const [listening, setListening] = useState(false);
   useEffect(() => {
@@ -15,5 +15,5 @@ export function useEngineerStatus() {
     const offPtt = api.onEngineerPtt?.((p) => setListening(p.state === "down"));
     return () => { offCfg?.(); offPtt?.(); };
   }, []);
-  return { enabled: !!o.engineerEnabled, bindings, listening: !!o.engineerEnabled && listening };
+  return { enabled: !!o.engineerEnabled, voice: !!o.engineerEnabled && !!o.engineerVoice, bindings, listening: !!o.engineerEnabled && listening };
 }

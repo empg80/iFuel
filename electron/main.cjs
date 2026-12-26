@@ -497,6 +497,9 @@ const ENGINEER_DEFAULT = {
     tyresOff: "Sin cambio de neumáticos",
     clearStop: "Parada borrada",
     noData: "Aún no tengo ese dato",
+    unknown: "No te he entendido",
+    voiceLoading: "Aún estoy cargando la voz",
+    help: "Puedes pedirme la última vuelta, la mejor vuelta, la gasolina, la posición, añadir o quitar litros, cuatro neumáticos o borrar la parada",
     failed: "No he podido cambiar la parada",
   },
 };

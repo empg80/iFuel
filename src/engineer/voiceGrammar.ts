@@ -18,7 +18,7 @@ export function spanishNumber(n: number): string {
   return n === t ? TENS[t] : `${TENS[t]} y ${UNITS[n - t]}`;
 }
 
-export const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\[\] ]+/g, " ").replace(/\s+/g, " ").trim();
+export const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9[\] ]+/g, " ").replace(/\s+/g, " ").trim();
 
 const FIXED: Record<Exclude<VoiceCommandId, "fuelPlus" | "fuelMinus">, string[]> = {
   lastLap: ["última vuelta", "tiempo de la última vuelta", "cuánto hice en la última vuelta", "dime la última vuelta"],

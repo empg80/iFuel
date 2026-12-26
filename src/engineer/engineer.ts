@@ -45,6 +45,9 @@ export const DEFAULT_ENGINEER_PHRASES: EngineerPhrases = {
   clearStop: "Parada borrada",
   noData: "Aún no tengo ese dato",
   failed: "No he podido cambiar la parada",
+  unknown: "No te he entendido",
+  voiceLoading: "Aún estoy cargando la voz",
+  help: "Puedes pedirme la última vuelta, la mejor vuelta, la gasolina, la posición, añadir o quitar litros, cuatro neumáticos o borrar la parada",
 };
 
 export const fill = (tpl: string, vars: Record<string, string | number>) =>
