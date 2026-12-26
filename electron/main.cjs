@@ -552,10 +552,14 @@ const joystick = createJoystickService({
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("engineer:ptt", { state: e.type });
   },
 });
+let pttStarted = false;
 function startPtt() {
+  if (pttStarted) return; // SDL solo se carga si se usa el ingeniero (módulo nativo: no se toca si nadie lo activa)
+  pttStarted = true;
   if (process.env.IFUEL_NO_JOYSTICK) { joystickStatus = { ok: false, reason: "desactivado" }; return; } // tests: SDL mantiene vivo el proceso
   joystickStatus = joystick.start(); if (!joystickStatus.ok) console.warn("[iFuel] mandos no disponibles:", joystickStatus.reason); }
 function assignPttButton() {
+  startPtt();
   if (!joystickStatus.ok) { notify("iFuel: ingeniero", `No se pueden leer los mandos: ${joystickStatus.reason}`); return; }
   if (pttAssign) pttAssign.cancel();
   notify("iFuel: ingeniero", "Pulsa ahora el botón del volante que quieres usar para hablar (10 s).");
@@ -568,15 +572,21 @@ function assignPttButton() {
 }
 let joyDiagWindow = null;
 function openJoyDiag() {
+  startPtt();
   if (joyDiagWindow && !joyDiagWindow.isDestroyed()) { joyDiagWindow.focus(); return; }
   joyDiagWindow = new BrowserWindow({
     width: 420, height: 460, title: "iFuel · Botones del volante", autoHideMenuBar: true, backgroundColor: "#0b0f14",
     webPreferences: { preload: path.join(__dirname, "joyDiagPreload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   joyDiagWindow.setMenu(null);
+  hardenWebContents(joyDiagWindow);
   joyDiagWindow.loadFile(path.join(__dirname, "joyDiag.html"));
 }
-handleTrusted("joydiag:get", () => ({ status: joystickStatus, devices: joystick.devices() }));
+// La ventana de diagnóstico es otra página file:// (no es la de la app): se comprueba que el emisor es esa ventana
+ipcMain.handle("joydiag:get", (event) => {
+  if (!joyDiagWindow || joyDiagWindow.isDestroyed() || event.sender !== joyDiagWindow.webContents) throw new Error("IPC rechazado: origen no permitido");
+  return { status: joystickStatus, devices: joystick.devices() };
+});
 
 // Las órdenes de boxes solo entran por IPC desde la propia app (el WebSocket también lo usan páginas OBS)
 handleTrusted("engineer:pit-command", (_e, cmd) => telemetryHandle?.pitCommand?.(cmd) ?? { ok: false, reason: "sin-servidor" });
@@ -1152,6 +1162,7 @@ function buildLegacyMenuTemplate() {
             saveOverlayState();
             sendOverlayState();
             registerEngineerShortcuts();
+            if (item.checked) startPtt();
           },
         },
         {
@@ -1500,10 +1511,10 @@ function buildMenuTemplate() {
     {
       label: "Pantalla y posición",
       submenu: [
+        pick("Pantalla del overlay"),
         find("Disposición"),
         { type: "separator" },
         pick("Overlay sobre el simulador (transparente, siempre visible)"),
-        pick("Pantalla del overlay"),
         pick("Bloquear widgets (clics atraviesan)  Ctrl+Shift+L"),
         {
           label: "Botón flotante para mostrar/ocultar widgets",
@@ -1568,6 +1579,7 @@ function buildMenuTemplate() {
       ],
     },
     find("Spotter"),
+    find("Ingeniero"),
     find("OBS: copiar URL de widget"),
     {
       label: "Avanzado",
@@ -2073,7 +2085,7 @@ if (!gotSingleInstanceLock) {
     registerShortcuts();
     readEngineerConfig(); // crea ingeniero.json la primera vez
     registerEngineerShortcuts();
-    startPtt();
+    if (overlayState.engineerEnabled) startPtt();
     startBetaSession();
     scheduleUpdateChecks();
 
