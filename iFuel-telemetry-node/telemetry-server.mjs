@@ -33,6 +33,7 @@ import { createPitLossTracker } from "./pitLoss.mjs";
 import { createPitDecisionStabilizer } from "./pitDecision.mjs";
 import { computeFastTraffic } from "./fastTraffic.mjs";
 import { computeRejoin, createRejoinTracker } from "./rejoin.mjs";
+import { sendPitCommand, pitServiceFrom } from "./pitControl.mjs";
 import { createYellowTracker } from "./yellowWarning.mjs";
 import { createCarTracker, createTraceBuffer, CAR_VARS } from "./carData.mjs";
 
@@ -84,7 +85,7 @@ const defaultCreateSdk = async () => {
 const TELEMETRY_VARS = [
   "AirTemp", "CamCarIdx", "CarIdxBestLapTime", "CarIdxClass", "CarIdxClassPosition", "CarIdxEstTime",
   "CarIdxLap", "CarIdxLapCompleted", "CarIdxLapDistPct", "CarIdxLastLapTime",
-  "CarIdxOnPitRoad", "CarIdxPosition", "CarIdxSessionFlags", "CarIdxTireCompound", "PlayerCarMyIncidentCount", "EngineWarnings", "Precipitation", "RelativeHumidity", "Skies", "TrackWetness", "WindDir", "WindVel", "CarIdxTrackSurface", "FuelLevel", "IsInGarage",
+  "CarIdxOnPitRoad", "CarIdxPosition", "CarIdxSessionFlags", "CarIdxTireCompound", "PlayerCarMyIncidentCount", "EngineWarnings", "Precipitation", "RelativeHumidity", "Skies", "TrackWetness", "WindDir", "WindVel", "CarIdxTrackSurface", "FuelLevel", "IsInGarage", "PitSvFuel", "PitSvFlags",
   "SessionTimeOfDay", "SessionTimeTotal", "SessionLapsTotal",
   "IsReplayPlaying", "Lap", "LapCompleted", "LapDistPct", "LapLastLapTime", "OnPitRoad",
   "PlayerCarIdx", "SessionFlags", "SessionLapsRemainEx", "SessionNum", "SessionTime",
@@ -1433,6 +1434,7 @@ standings.sort((a, b) => a.position - b.position);
   yellowWarning,
   fastTraffic,
   rejoin: rejoinTracker(rejoinRaw, Date.now()),
+  pitService: pitServiceFrom(telemetry.PitSvFuel?.value?.[0], telemetry.PitSvFlags?.value?.[0]),
   pitClearAir,
   standings,
   cameraCarNumber,
@@ -1810,7 +1812,10 @@ if (origin && !allowedOrigins.has(origin)) {
   const isSdkConnected = () => !!diag.sdk;
   const flushRecording = () => { diag.recorder?.flush?.(); };
 
-  return { stop, startRecording, stopRecording, saveSnapshot, isSdkConnected, flushRecording };
+  // Órdenes de boxes del ingeniero (solo por IPC desde la app; el WebSocket no las acepta)
+  const pitCommand = (cmd) => sendPitCommand(diag.sdk, cmd);
+
+  return { stop, startRecording, stopRecording, saveSnapshot, isSdkConnected, flushRecording, pitCommand };
 }
 
 export { startTelemetryServer, probeSimRunning, TELEMETRY_VARS, SNAPSHOT_VARS };

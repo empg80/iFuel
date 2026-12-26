@@ -32,6 +32,21 @@ contextBridge.exposeInMainWorld("ifuelOverlay", {
   },
 
   /** Frases del spotter (spotter-frases.json del usuario) y aviso cuando se editan. */
+  /** Ingeniero: atajos globales (ingeniero.json), órdenes de boxes a iRacing y cambios del archivo. */
+  getEngineerConfig: () => ipcRenderer.invoke("engineer:get-config"),
+  pitCommand: (cmd) => ipcRenderer.invoke("engineer:pit-command", cmd),
+  onEngineerCommand(callback) {
+    if (typeof callback !== "function") return () => {};
+    const listener = (_e, id) => callback(id);
+    ipcRenderer.on("engineer:command", listener);
+    return () => ipcRenderer.removeListener("engineer:command", listener);
+  },
+  onEngineerConfig(callback) {
+    if (typeof callback !== "function") return () => {};
+    const listener = (_e, cfg) => callback(cfg);
+    ipcRenderer.on("engineer:config", listener);
+    return () => ipcRenderer.removeListener("engineer:config", listener);
+  },
   getSpotterPhrases: () => ipcRenderer.invoke("spotter:get-phrases"),
   onSpotterPhrases(callback) {
     if (typeof callback !== "function") return () => {};

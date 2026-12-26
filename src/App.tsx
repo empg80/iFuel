@@ -4,6 +4,7 @@ import { useIfuelWebSocket } from "./useIfuelWebSocket";
 import { useOverlayState } from "./contexts/useOverlayState";
 import { useApplyPitBoardLayout } from "./contexts/useApplyPitBoardLayout";
 import { useSpotter } from "./spotter/useSpotter";
+import { useEngineer } from "./engineer/useEngineer";
 import { useClickableControls } from "./contexts/useClickableControls";
 import { FreeLayout } from "./FreeLayout";
 import { PitboardLayout } from "./PitboardLayout";
@@ -19,6 +20,7 @@ const App: React.FC = () => {
   useApplyPitBoardLayout();
   useClickableControls();
   useSpotter(state);
+  useEngineer(state);
 
   // En modo replay la retransmisión vive en su propia ventana: esta solo muestra el aviso (sin widgets del layout
   // libre, que con una ventana pequeña se recolocarían y estropearían las posiciones guardadas).

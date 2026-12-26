@@ -1,0 +1,80 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { runEngineerCommand, speakLapTime, DEFAULT_ENGINEER_PHRASES as P } from "../src/engineer/engineer.ts";
+
+const st = { fuel: 30, fuelCapacity: 60, fuelAvg: 2.5, estLaps: 12, estRefuel: 17.2, lapTime: 85.437, myBestLapTime: 84.9, relativeMyPosition: 5,
+  sessionLapsRemainEx: 20, sessionTimeRemain: 3600, pitService: { fuelAdd: 6, tyres: "none", windshield: false, fastRepair: false } };
+const o = { fuelStep: 1, fuelBigStep: 5 };
+const run = (id, s = st, extra = {}) => runEngineerCommand(id, s, P, { ...o, ...extra });
+
+test("tiempos de vuelta hablados", () => {
+  assert.equal(speakLapTime(85.437), "1 minuto 25 con 4");
+  assert.equal(speakLapTime(125.96), "2 minutos 6 con 0");
+  assert.equal(speakLapTime(59.98), "1 minuto 0 con 0");
+  assert.equal(speakLapTime(45.3), "45 con 3");
+});
+
+test("respuestas de datos", () => {
+  assert.equal(run("lastLap").say, "Última vuelta, 1 minuto 25 con 4");
+  assert.equal(run("bestLap").say, "Tu mejor vuelta, 1 minuto 24 con 9");
+  assert.equal(run("fuel").say, "Quedan 30 litros, gasolina para 12 vueltas");
+  assert.equal(run("remaining").say, "Quedan 20 vueltas");
+  assert.equal(run("remaining", { ...st, sessionLapsRemainEx: 32767 }).say, "Quedan 1 hora");
+  assert.equal(run("position").say, "Vas en posición 5");
+});
+
+test("sin datos dice que aún no lo tiene y no manda órdenes", () => {
+  for (const id of ["lastLap", "bestLap", "fuel", "remaining", "position", "fuelPlus", "fuelFinish"]) {
+    const r = runEngineerCommand(id, null, P, o);
+    assert.equal(r.say, "Aún no tengo ese dato");
+    assert.equal(r.order, undefined);
+  }
+  assert.equal(run("lastLap", { ...st, lapTime: null }).say, "Aún no tengo ese dato");
+});
+
+test("+1 L suma al repostaje programado y confirma con el total", () => {
+  const r = run("fuelPlus");
+  assert.deepEqual(r.order, { kind: "fuel", liters: 7 });
+  assert.equal(r.say, "7 litros, total 37");
+  assert.equal(run("fuelBigPlus").order.liters, 11);
+  assert.equal(run("fuelMinus").order.liters, 5);
+});
+
+test("pulsaciones rápidas usan lo ya enviado, no el estado atrasado", () => {
+  assert.equal(run("fuelPlus", st, { plannedFuel: 9 }).order.liters, 10);
+});
+
+test("tope del depósito y mínimo cero", () => {
+  const casiLleno = { ...st, fuel: 55, pitService: { ...st.pitService, fuelAdd: 4 } };
+  assert.equal(run("fuelBigPlus", casiLleno).order.liters, 5); // cabe 5 (60-55)
+  const lleno = { ...st, fuel: 55, pitService: { ...st.pitService, fuelAdd: 5 } };
+  const r = run("fuelPlus", lleno);
+  assert.equal(r.say, "Depósito lleno, 5 litros");
+  assert.equal(r.order.liters, 5);
+  const cero = run("fuelBigMinus", { ...st, pitService: { ...st.pitService, fuelAdd: 3 } });
+  assert.deepEqual(cero.order, { kind: "fuel", liters: 0 });
+  assert.equal(cero.say, "Sin repostaje");
+});
+
+test("combustible para terminar redondea hacia arriba y respeta el depósito", () => {
+  const r = run("fuelFinish");
+  assert.deepEqual(r.order, { kind: "fuel", liters: 18 });
+  assert.equal(r.say, "Para terminar, 18 litros, total 48");
+  assert.equal(run("fuelFinish", { ...st, estRefuel: 90 }).order.liters, 30);
+  assert.equal(run("fuelFinish", { ...st, estRefuel: null }).say, "Aún no tengo ese dato");
+});
+
+test("neumáticos alterna; borrar parada", () => {
+  assert.deepEqual(run("tyres").order, { kind: "tyres", on: true });
+  assert.deepEqual(run("tyres", { ...st, pitService: { ...st.pitService, tyres: "all" } }).order, { kind: "tyres", on: false });
+  assert.deepEqual(run("clearStop").order, { kind: "clear" });
+});
+
+test("las frases son editables", () => {
+  const r = runEngineerCommand("position", st, { ...P, position: "P{posicion}" }, o);
+  assert.equal(r.say, "P5");
+});
+
+test("decimales hablados con 'coma'", () => {
+  assert.equal(run("fuel", { ...st, fuel: 30.4, estLaps: 12.46 }).say, "Quedan 30 coma 4 litros, gasolina para 12 coma 5 vueltas");
+});

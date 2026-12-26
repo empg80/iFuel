@@ -253,6 +253,7 @@ const DEFAULT_OVERLAY_STATE = {
   fuelDetail: "compact", // "compact" (datos clave) | "full" (todos los datos) en el widget de combustible
   overlayMode: true, // ventana transparente, siempre encima y click-through (solo layout "free")
   spotterEnabled: true, // spotter de audio (lateral + avisos)
+  engineerEnabled: false, // ingeniero: atajos de teclado globales (apagado hasta que el usuario lo active)
   spotterTones: true,
   spotterVoice: true,
   spotterAlerts: true,
@@ -275,6 +276,7 @@ function validateOverlayState(candidate) {
     "yellowVisible",
     "pitClearAirVisible",
     "rejoinVisible",
+    "engineerEnabled",
     "standingsVisible",
     "standingsIrDelta",
     "driverVisible",
@@ -442,6 +444,94 @@ function pushSpotterPhrases() {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("spotter:phrases", readSpotterPhrases());
 }
 handleTrusted("spotter:get-phrases", () => readSpotterPhrases());
+
+// ---- Ingeniero de pista: ingeniero.json (atajos, pasos de combustible y frases) en la carpeta de datos del usuario ----
+const ENGINEER_DEFAULT = {
+  // Un atajo global por orden. Mapea cada botón del volante a una de estas teclas (p. ej. con SimHub) o cámbialas aquí.
+  shortcuts: {
+    lastLap: "CommandOrControl+Alt+F1",
+    bestLap: "CommandOrControl+Alt+F2",
+    fuel: "CommandOrControl+Alt+F3",
+    remaining: "CommandOrControl+Alt+F4",
+    position: "CommandOrControl+Alt+F5",
+    fuelPlus: "CommandOrControl+Alt+F6",
+    fuelMinus: "CommandOrControl+Alt+F7",
+    fuelBigPlus: "CommandOrControl+Alt+F8",
+    fuelBigMinus: "CommandOrControl+Alt+F9",
+    fuelFinish: "CommandOrControl+Alt+F10",
+    tyres: "CommandOrControl+Alt+F11",
+    clearStop: "CommandOrControl+Alt+F12",
+  },
+  fuelStep: 1,
+  fuelBigStep: 5,
+  phrases: {
+    lastLap: "Última vuelta, {tiempo}",
+    bestLap: "Tu mejor vuelta, {tiempo}",
+    fuel: "Quedan {litros} litros, gasolina para {vueltas} vueltas",
+    remainingLaps: "Quedan {vueltas} vueltas",
+    remainingTime: "Quedan {tiempo}",
+    position: "Vas en posición {posicion}",
+    fuelSet: "{litros} litros, total {total}",
+    fuelNone: "Sin repostaje",
+    fuelFull: "Depósito lleno, {litros} litros",
+    fuelFinish: "Para terminar, {litros} litros, total {total}",
+    tyresOn: "Cuatro neumáticos",
+    tyresOff: "Sin cambio de neumáticos",
+    clearStop: "Parada borrada",
+    noData: "Aún no tengo ese dato",
+    failed: "No he podido cambiar la parada",
+  },
+};
+const engineerConfigPath = path.join(app.getPath("userData"), "ingeniero.json");
+
+function readEngineerConfig() {
+  let user = {};
+  try {
+    if (!fs.existsSync(engineerConfigPath)) {
+      fs.writeFileSync(engineerConfigPath, JSON.stringify(ENGINEER_DEFAULT, null, 2), "utf8");
+    } else {
+      user = JSON.parse(fs.readFileSync(engineerConfigPath, "utf8")) ?? {};
+    }
+  } catch (err) {
+    console.warn("[iFuel] ingeniero.json no se pudo leer (se usan los valores por defecto):", err.message);
+  }
+  const step = (v, d) => (typeof v === "number" && Number.isFinite(v) && v >= 1 && v <= 50 ? Math.round(v) : d);
+  const shortcuts = { ...ENGINEER_DEFAULT.shortcuts };
+  for (const [id, acc] of Object.entries(user.shortcuts ?? {})) {
+    if (id in shortcuts && (acc === "" || (typeof acc === "string" && acc.length < 60))) shortcuts[id] = acc; // "" = sin atajo
+  }
+  const phrases = { ...ENGINEER_DEFAULT.phrases };
+  for (const [k, v] of Object.entries(user.phrases ?? {})) if (k in phrases && typeof v === "string" && v.length < 200) phrases[k] = v;
+  return { shortcuts, phrases, fuelStep: step(user.fuelStep, 1), fuelBigStep: step(user.fuelBigStep, 5) };
+}
+
+let engineerRegistered = [];
+function registerEngineerShortcuts() {
+  for (const acc of engineerRegistered) globalShortcut.unregister(acc);
+  engineerRegistered = [];
+  if (!overlayState.engineerEnabled) return;
+  const taken = new Set(["CommandOrControl+Shift+L", "CommandOrControl+Shift+H"]);
+  const failed = [];
+  for (const [id, acc] of Object.entries(readEngineerConfig().shortcuts)) {
+    if (!acc) continue;
+    if (taken.has(acc)) { failed.push(`${id} (repetido)`); continue; }
+    try {
+      const ok = globalShortcut.register(acc, () => {
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("engineer:command", id);
+      });
+      if (ok) { engineerRegistered.push(acc); taken.add(acc); } else failed.push(`${id} (${acc})`);
+    } catch {
+      failed.push(`${id} (atajo no válido)`);
+    }
+  }
+  if (failed.length) notify("iFuel: ingeniero", `No se pudieron registrar: ${failed.join(", ")}. Revisa ingeniero.json (¿los usa otra aplicación?)`);
+}
+function pushEngineerConfig() {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("engineer:config", readEngineerConfig());
+}
+handleTrusted("engineer:get-config", () => readEngineerConfig());
+// Las órdenes de boxes solo entran por IPC desde la propia app (el WebSocket también lo usan páginas OBS)
+handleTrusted("engineer:pit-command", (_e, cmd) => telemetryHandle?.pitCommand?.(cmd) ?? { ok: false, reason: "sin-servidor" });
 
 let overlayState = loadOverlayState() || { ...DEFAULT_OVERLAY_STATE };
 
@@ -630,6 +720,7 @@ const allowedKeys = new Set([
   "yellowVisible",
   "pitClearAirVisible",
   "rejoinVisible",
+  "engineerEnabled",
   "standingsVisible",
   "standingsIrDelta",
   "driverVisible",
@@ -1000,6 +1091,29 @@ function buildLegacyMenuTemplate() {
           new Notification({ title: "iFuel", body: `URL copiada: /#/obs/${id}. En OBS: Fuentes > + > Navegador > pega la URL y fija el tamaño.` }).show();
         },
       })),
+    },
+    {
+      label: "Ingeniero",
+      submenu: [
+        {
+          label: "Activar atajos del ingeniero (respuestas y boxes)",
+          type: "checkbox",
+          checked: !!overlayState.engineerEnabled,
+          click: (item) => {
+            overlayState.engineerEnabled = item.checked;
+            saveOverlayState();
+            sendOverlayState();
+            registerEngineerShortcuts();
+          },
+        },
+        {
+          label: "Editar atajos y frases (abre ingeniero.json)",
+          click: () => {
+            readEngineerConfig(); // crea el archivo si no existe
+            shell.openPath(engineerConfigPath);
+          },
+        },
+      ],
     },
     {
       label: "Spotter",
@@ -1435,6 +1549,8 @@ function recreateMainWindow() {
   // un solo vigilante aunque se recree la ventana (antes se acumulaba uno por cambio de layout)
   fs.unwatchFile(spotterPhrasesPath);
   fs.watchFile(spotterPhrasesPath, { interval: 1500 }, () => pushSpotterPhrases());
+  fs.unwatchFile(engineerConfigPath);
+  fs.watchFile(engineerConfigPath, { interval: 1500 }, () => { registerEngineerShortcuts(); pushEngineerConfig(); });
   createWindow();
   if (old && !old.isDestroyed()) old.destroy();
 }
@@ -1895,6 +2011,8 @@ if (!gotSingleInstanceLock) {
     createWindow();
     createTray();
     registerShortcuts();
+    readEngineerConfig(); // crea ingeniero.json la primera vez
+    registerEngineerShortcuts();
     startBetaSession();
     scheduleUpdateChecks();
 

@@ -21,6 +21,11 @@ CHUNKS = [
     "bandera azul", "coche", "coche de categoría más rápida por detrás",
     # Rejoin (añadidos al final para no cambiar la numeración de los clips anteriores)
     "no entres", "espera", "espera viene el", "entra ya",
+    # Ingeniero (fase 1)
+    "última vuelta", "tu mejor vuelta", "quedan", "litros", "litros gasolina para", "vueltas", "coma", "con",
+    "minuto", "minutos", "hora", "horas", "vas en posición", "total", "sin repostaje", "depósito lleno",
+    "para terminar", "cuatro neumáticos", "sin cambio de neumáticos", "parada borrada",
+    "aún no tengo ese dato", "no he podido cambiar la parada", "litros total",
 ]
 # Nombre de clase (normalizado: mayúsculas, sin espacios) -> cómo se pronuncia
 CLASSES = {

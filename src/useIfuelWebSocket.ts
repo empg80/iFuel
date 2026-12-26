@@ -128,6 +128,7 @@ type RawMessage = {
   weather?: Weather | null;
   pitHelper?: PitHelper | null;
   rejoin?: Rejoin | null;
+  pitService?: { fuelAdd: number; tyres: "all" | "some" | "none"; windshield: boolean; fastRepair: boolean } | null;
   trackHistory?: { best: { race?: number; quali?: number; practice?: number }; fuelPerLap: number | null } | null;
   pitClearAir?: PitClearAir;
   standings?: StandingsRowPayload[];
@@ -238,6 +239,7 @@ export type IfuelState = {
   weather?: Weather | null;
   pitHelper?: PitHelper | null;
   rejoin?: Rejoin | null;
+  pitService?: { fuelAdd: number; tyres: "all" | "some" | "none"; windshield: boolean; fastRepair: boolean } | null;
   trackHistory?: { best: { race?: number; quali?: number; practice?: number }; fuelPerLap: number | null } | null;
   pitClearAir?: PitClearAir;
   standings?: StandingsRow[];
@@ -385,6 +387,7 @@ export function useIfuelWebSocket(url: string, options: IfuelOptions = {}) {
             weather,
             pitHelper,
             rejoin,
+            pitService,
             trackHistory,
             pitClearAir,
             standings: standingsRaw,
@@ -790,6 +793,7 @@ export function useIfuelWebSocket(url: string, options: IfuelOptions = {}) {
             weather: weather ?? null,
             pitHelper: pitHelper ?? null,
             rejoin: rejoin ?? null,
+            pitService: pitService ?? null,
             trackHistory: trackHistory ?? null,
             fuelPlan: fuelPlan ?? null,
             rivalPits: rivalPits ?? null,
