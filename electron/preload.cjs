@@ -47,6 +47,14 @@ contextBridge.exposeInMainWorld("ifuelOverlay", {
     ipcRenderer.on("engineer:config", listener);
     return () => ipcRenderer.removeListener("engineer:config", listener);
   },
+  voiceEnsureModel: () => ipcRenderer.invoke("voice:ensure-model"),
+  getVoiceStatus: () => ipcRenderer.invoke("voice:get-status"),
+  onVoiceStatus(callback) {
+    if (typeof callback !== "function") return () => {};
+    const listener = (_e, st) => callback(st);
+    ipcRenderer.on("voice:status", listener);
+    return () => ipcRenderer.removeListener("voice:status", listener);
+  },
   onEngineerPtt(callback) {
     if (typeof callback !== "function") return () => {};
     const listener = (_e, p) => callback(p);

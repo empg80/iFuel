@@ -22,6 +22,8 @@ const { pathToFileURL } = require("url");
 const overlayWindow = require("./overlayWindow.cjs");
 const { normalizeBindings, bindingMatches, createAssignSession } = require("./pttBindings.cjs");
 const { createJoystickService } = require("./joystickService.cjs");
+const { createVoiceModelManager } = require("./voiceModel.cjs");
+const { micPermissionAllowed } = require("./voicePermission.cjs");
 const betaReport = require("./betaReport.cjs");
 
 // Salida de emergencia: `iFuel.exe --windowed` (o IFUEL_WINDOWED=1) arranca como ventana normal
@@ -224,6 +226,7 @@ const DEFAULT_OVERLAY_STATE = {
   pitClearAirVisible: true,
   rejoinVisible: true,
   engineerBadgeVisible: true,
+  engineerVoice: false,
   standingsVisible: true,
   standingsIrDelta: true, // muestra la variación de iRating estimada en la clasificación (solo en carrera)
   driverVisible: true,
@@ -281,6 +284,7 @@ function validateOverlayState(candidate) {
     "pitClearAirVisible",
     "rejoinVisible",
     "engineerBadgeVisible",
+    "engineerVoice",
     "engineerEnabled",
     "standingsVisible",
     "standingsIrDelta",
@@ -452,6 +456,8 @@ function pushSpotterPhrases() {
 handleTrusted("spotter:get-phrases", () => readSpotterPhrases());
 
 // ---- Ingeniero de pista: ingeniero.json (atajos, pasos de combustible y frases) en la carpeta de datos del usuario ----
+const DEFAULT_VOICE_MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip";
+const VOICE_PHRASE_IDS = ["lastLap", "bestLap", "fuel", "remaining", "position", "fuelPlus", "fuelMinus", "fuelBigPlus", "fuelBigMinus", "fuelFinish", "tyres", "clearStop", "help"];
 const ENGINEER_DEFAULT = {
   // Un atajo global por orden. Mapea cada botón del volante a una de estas teclas (p. ej. con SimHub) o cámbialas aquí.
   shortcuts: {
@@ -470,6 +476,10 @@ const ENGINEER_DEFAULT = {
   },
   // Botones de "pulsar para hablar" (se rellenan desde el menú Ingeniero → Asignar botón de hablar)
   pttBindings: [],
+  // Voz (Vosk, sin conexión): micrófono por nombre ("" = el predeterminado), modelo oficial y frases propias por orden
+  micName: "",
+  modelUrl: DEFAULT_VOICE_MODEL_URL,
+  voicePhrases: {},
   fuelStep: 1,
   fuelBigStep: 5,
   phrases: {
@@ -510,7 +520,15 @@ function readEngineerConfig() {
   }
   const phrases = { ...ENGINEER_DEFAULT.phrases };
   for (const [k, v] of Object.entries(user.phrases ?? {})) if (k in phrases && typeof v === "string" && v.length < 200) phrases[k] = v;
-  return { shortcuts, phrases, pttBindings: normalizeBindings(user.pttBindings), fuelStep: step(user.fuelStep, 1), fuelBigStep: step(user.fuelBigStep, 5) };
+  const voicePhrases = {};
+  for (const [id, list] of Object.entries(user.voicePhrases ?? {})) {
+    if (!VOICE_PHRASE_IDS.includes(id) || !Array.isArray(list)) continue;
+    const ok = list.filter((x) => typeof x === "string" && x.trim() && x.length < 80).slice(0, 20);
+    if (ok.length) voicePhrases[id] = ok;
+  }
+  const micName = typeof user.micName === "string" && user.micName.length < 120 ? user.micName : "";
+  const modelUrl = typeof user.modelUrl === "string" && /^https:\/\/[^\s]{4,300}\.zip$/i.test(user.modelUrl) ? user.modelUrl : DEFAULT_VOICE_MODEL_URL;
+  return { shortcuts, phrases, pttBindings: normalizeBindings(user.pttBindings), fuelStep: step(user.fuelStep, 1), fuelBigStep: step(user.fuelBigStep, 5), micName, modelUrl, voicePhrases };
 }
 
 let engineerRegistered = [];
@@ -548,6 +566,28 @@ function writePttBindings(bindings) {
   fs.writeFileSync(engineerConfigPath, JSON.stringify(user, null, 2), "utf8");
   pushEngineerConfig();
 }
+// ---- Voz: el proceso principal prepara el modelo (descarga una vez); el renderer carga Vosk ----
+let voiceStatus = { state: "idle" };
+let voiceModel = null;
+function sendVoiceStatus(st) {
+  voiceStatus = st;
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("voice:status", st);
+}
+function getVoiceModel() {
+  const cfg = readEngineerConfig();
+  if (!voiceModel || voiceModel.url !== cfg.modelUrl) {
+    voiceModel = { url: cfg.modelUrl, mgr: createVoiceModelManager({ dir: path.join(app.getPath("userData"), "voice"), url: cfg.modelUrl, onStatus: sendVoiceStatus }) };
+  }
+  return voiceModel.mgr;
+}
+handleTrusted("voice:get-status", () => voiceStatus);
+handleTrusted("voice:ensure-model", async () => {
+  if (!overlayState.engineerVoice) throw new Error("La voz del ingeniero está desactivada");
+  const mgr = getVoiceModel();
+  await mgr.ensure();
+  return new Uint8Array(mgr.read());
+});
+
 // Estado de la ventana de asignación: waiting | done | timeout | error
 let assignUi = null;
 let assignWindow = null;
@@ -822,6 +862,7 @@ const allowedKeys = new Set([
   "pitClearAirVisible",
   "rejoinVisible",
   "engineerBadgeVisible",
+  "engineerVoice",
   "engineerEnabled",
   "standingsVisible",
   "standingsIrDelta",
@@ -1208,6 +1249,17 @@ function buildLegacyMenuTemplate() {
             sendOverlayState();
             registerEngineerShortcuts();
             if (item.checked) startPtt();
+          },
+        },
+        {
+          label: "Voz del ingeniero (micrófono, mantén el botón y habla)",
+          type: "checkbox",
+          checked: !!overlayState.engineerVoice,
+          click: (item) => {
+            overlayState.engineerVoice = item.checked;
+            saveOverlayState();
+            sendOverlayState();
+            if (item.checked) notify("iFuel: ingeniero", "Voz activada. La primera vez se descarga el modelo de voz en español (unos 40 MB).");
           },
         },
         {
@@ -2122,8 +2174,11 @@ if (!gotSingleInstanceLock) {
   app.whenReady().then(async () => {
     // La app no necesita ningún permiso del navegador (cámara, micro, USB, notificaciones…): todo denegado
     const ses = session.defaultSession;
-    ses.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
-    ses.setPermissionCheckHandler(() => false);
+    // Única excepción: micrófono (solo audio) para la página de la app y solo con la voz del ingeniero activada
+    ses.setPermissionRequestHandler((wc, permission, callback, details) =>
+      callback(micPermissionAllowed({ permission, mediaTypes: details?.mediaTypes, voiceOn: !!overlayState.engineerVoice, fromApp: isAppUrl(details?.requestingUrl ?? wc?.getURL?.() ?? "") })));
+    ses.setPermissionCheckHandler((wc, permission, _origin, details) =>
+      micPermissionAllowed({ permission, mediaType: details?.mediaType, voiceOn: !!overlayState.engineerVoice, fromApp: isAppUrl(details?.requestingUrl ?? wc?.getURL?.() ?? "") }));
     ses.setDevicePermissionHandler(() => false);
     await startTelemetryServerInElectron();
     createWindow();

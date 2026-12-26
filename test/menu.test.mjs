@@ -28,7 +28,7 @@ async function loadMenus(joy = "1") {
     Notification: Object.assign(function (o) { out.notifications.push(o); return { show() {} }; }, { isSupported: () => true }),
     nativeImage: { createFromPath: () => ({ isEmpty: () => false }) },
     ipcMain: { handle: (ch, fn) => { out.handlers[ch] = fn; }, on() {} },
-    session: { defaultSession: { setPermissionRequestHandler() {}, setPermissionCheckHandler() {}, setDevicePermissionHandler() {} } },
+    session: { defaultSession: { setPermissionRequestHandler: (h) => { out.permReq = h; }, setPermissionCheckHandler: (h) => { out.permCheck = h; }, setDevicePermissionHandler() {} } },
     globalShortcut: { register: () => true, unregister() {}, unregisterAll() {} },
     screen: { getPrimaryDisplay: () => ({ id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 }, scaleFactor: 1 }), getAllDisplays: () => [{ id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 }, scaleFactor: 1 }], on() {} },
     shell: { showItemInFolder() {}, openPath: async () => "" },
@@ -99,6 +99,7 @@ test("ingeniero.json se crea con pttBindings vacío", () => {
   const cfg = ctx.handlers["engineer:get-config"];
   assert.ok(cfg, "IPC engineer:get-config registrado");
 });
+import { zipSync, strToU8 } from "fflate";
 const find = (ctxx, rx) => top(ctxx.appMenu, "Ingeniero").submenu.find((i) => rx.test(i.label));
 const dev = { key: "1", guid: "gSimagic", name: "Simagic Alpha Mini" };
 
@@ -165,6 +166,38 @@ test("el botón asignado solo manda engineer:ptt con el ingeniero activado", asy
 test("Widgets: existe el indicador del ingeniero (visible/tamaño)", () => {
   const w = top(ctx.appMenu, "Widgets").submenu.find((i) => /Ingeniero/.test(i.label));
   assert.ok(w, "falta el indicador en el menú Widgets");
+});
+
+test("Voz: menú, permiso de micrófono y descarga del modelo", async () => {
+  const c = await loadMenus("1");
+  const vozItem = find(c, /Voz del ingeniero/);
+  assert.ok(vozItem && vozItem.type === "checkbox" && vozItem.checked === false, "la voz empieza desactivada");
+  const reqUrl = "file:///x/dist/index.html";
+  const ask = (perm, details) => new Promise((res) => c.permReq({ getURL: () => reqUrl }, perm, res, details));
+  assert.equal(await ask("media", { mediaTypes: ["audio"], requestingUrl: reqUrl }), false, "desactivada: sin micrófono");
+  // el modelo no se descarga con la voz desactivada
+  await assert.rejects(c.handlers["voice:ensure-model"]({ senderFrame: { url: reqUrl }, sender: {} }), /desactivada/);
+  vozItem.click({ checked: true });
+  assert.equal(c.notifications.at(-1).body.includes("40 MB"), true);
+  assert.equal(await ask("media", { mediaTypes: ["audio"], requestingUrl: "https://evil.example/" }), false, "otra página: no");
+  assert.equal(await ask("media", { mediaTypes: ["audio", "video"], requestingUrl: reqUrl }), false, "con vídeo: no");
+  assert.equal(await ask("geolocation", { requestingUrl: reqUrl }), false);
+  assert.equal(await ask("media", { mediaTypes: ["audio"], requestingUrl: reqUrl }), true, "activada + app + solo audio: sí");
+  assert.equal(c.permCheck({ getURL: () => reqUrl }, "media", reqUrl, { mediaType: "audio", requestingUrl: reqUrl }), true);
+  assert.equal(c.permCheck({ getURL: () => reqUrl }, "media", reqUrl, { mediaType: "video", requestingUrl: reqUrl }), false);
+  // descarga del modelo (fetch simulado con el zip oficial en miniatura)
+  const zip = zipSync({ "vosk-model-small-es-0.42/am/final.mdl": strToU8("MDL"), "vosk-model-small-es-0.42/conf/model.conf": strToU8("x") });
+  const realFetch = globalThis.fetch; let calls = 0; let askedUrl = "";
+  globalThis.fetch = async (u) => { calls++; askedUrl = String(u); return { ok: true, status: 200, headers: { get: () => String(zip.length) }, body: { getReader() { let d = false; return { async read() { if (d) return { done: true }; d = true; return { done: false, value: zip }; } }; } } }; };
+  try {
+    const buf = await c.handlers["voice:ensure-model"]({ senderFrame: { url: reqUrl }, sender: {} });
+    assert.ok(buf instanceof Uint8Array && buf.length > 20);
+    assert.equal(askedUrl, "https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip");
+    await c.handlers["voice:ensure-model"]({ senderFrame: { url: reqUrl }, sender: {} });
+    assert.equal(calls, 1, "segunda vez desde la caché");
+    assert.equal((await c.handlers["voice:get-status"]({ senderFrame: { url: reqUrl }, sender: {} })).state, "ready");
+    assert.ok(fs.existsSync(path.join(c.userData, "voice", "vosk-model-small-es-0.42.tar.gz")));
+  } finally { globalThis.fetch = realFetch; }
 });
 
 // main.cjs deja vigilantes de ficheros activos: se cierra el proceso al terminar los tests
