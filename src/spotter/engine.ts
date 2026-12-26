@@ -46,6 +46,23 @@ export function playRejoinCue(kind: "go" | "bad", volume: number) {
   else { note(300, 0); note(300, 0.17); }
 }
 
+/** Pitido del botón de hablar: agudo al pulsar (te escucho), grave al soltar. */
+export function playPttCue(kind: "down" | "up", volume: number) {
+  const a = audio();
+  if (!a) return;
+  const osc = a.createOscillator();
+  const gain = a.createGain();
+  osc.type = "sine";
+  osc.frequency.value = kind === "down" ? 1200 : 700;
+  const t0 = a.currentTime;
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime(volume * 0.4, t0 + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+  osc.connect(gain).connect(a.destination);
+  osc.start(t0);
+  osc.stop(t0 + 0.11);
+}
+
 /** Pitido corto por el lado del coche (estéreo): izquierda grave-izq, derecha agudo-der, ambos = doble. */
 export function playTone(side: Side, volume: number) {
   const a = audio();

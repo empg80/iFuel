@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { IfuelState } from "../useIfuelWebSocket";
 import { useOverlayState } from "../contexts/useOverlayState";
-import { speak } from "../spotter/engine";
+import { speak, playPttCue } from "../spotter/engine";
 import { isNaturalVoice, preloadVoice } from "../spotter/natural";
 import {
   DEFAULT_ENGINEER_PHRASES, ENGINEER_COMMANDS, runEngineerCommand,
@@ -58,6 +58,8 @@ export function useEngineer(state: IfuelState | null) {
       }
       say(r.say);
     });
-    return () => { offCmd?.(); offCfg?.(); };
+    // Botón de hablar del volante: por ahora solo pitidos (la voz se engancha en el paso siguiente)
+    const offPtt = api.onEngineerPtt?.((p) => playPttCue(p.state, voiceRef.current.volume));
+    return () => { offCmd?.(); offCfg?.(); offPtt?.(); };
   }, []);
 }

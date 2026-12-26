@@ -1,7 +1,7 @@
 {
   "name": "ifuel",
   "private": true,
-  "version": "0.1.8-beta.3",
+  "version": "0.1.8-beta.4",
   "license": "MIT",
   "type": "module",
   "main": "electron/main.cjs",
@@ -111,6 +111,9 @@
       "releaseType": "release"
     },
     "npmRebuild": false,
-    "afterPack": "build/afterPack.cjs"
+    "afterPack": "build/afterPack.cjs",
+    "asarUnpack": [
+      "node_modules/@kmamal/sdl/**"
+    ]
   }
 }

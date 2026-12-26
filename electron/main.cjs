@@ -20,6 +20,8 @@ const path = require("path");
 const util = require("util");
 const { pathToFileURL } = require("url");
 const overlayWindow = require("./overlayWindow.cjs");
+const { normalizeBindings, bindingMatches, createAssignSession } = require("./pttBindings.cjs");
+const { createJoystickService } = require("./joystickService.cjs");
 const betaReport = require("./betaReport.cjs");
 
 // Salida de emergencia: `iFuel.exe --windowed` (o IFUEL_WINDOWED=1) arranca como ventana normal
@@ -462,6 +464,8 @@ const ENGINEER_DEFAULT = {
     tyres: "CommandOrControl+Alt+F11",
     clearStop: "CommandOrControl+Alt+F12",
   },
+  // Botones de "pulsar para hablar" (se rellenan desde el menú Ingeniero → Asignar botón de hablar)
+  pttBindings: [],
   fuelStep: 1,
   fuelBigStep: 5,
   phrases: {
@@ -502,7 +506,7 @@ function readEngineerConfig() {
   }
   const phrases = { ...ENGINEER_DEFAULT.phrases };
   for (const [k, v] of Object.entries(user.phrases ?? {})) if (k in phrases && typeof v === "string" && v.length < 200) phrases[k] = v;
-  return { shortcuts, phrases, fuelStep: step(user.fuelStep, 1), fuelBigStep: step(user.fuelBigStep, 5) };
+  return { shortcuts, phrases, pttBindings: normalizeBindings(user.pttBindings), fuelStep: step(user.fuelStep, 1), fuelBigStep: step(user.fuelBigStep, 5) };
 }
 
 let engineerRegistered = [];
@@ -530,6 +534,50 @@ function pushEngineerConfig() {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("engineer:config", readEngineerConfig());
 }
 handleTrusted("engineer:get-config", () => readEngineerConfig());
+// ---- Botón de hablar (pulsar para hablar): lectura genérica de cualquier volante/botonera con SDL ----
+let pttAssign = null;
+let joystickStatus = { ok: false, reason: "sin iniciar" };
+function writePttBindings(bindings) {
+  let user = {};
+  try { user = JSON.parse(fs.readFileSync(engineerConfigPath, "utf8")) ?? {}; } catch { user = { ...ENGINEER_DEFAULT }; }
+  user.pttBindings = bindings;
+  fs.writeFileSync(engineerConfigPath, JSON.stringify(user, null, 2), "utf8");
+  pushEngineerConfig();
+}
+const joystick = createJoystickService({
+  onButton: (e) => {
+    if (pttAssign) { pttAssign.onButton(e); return; }
+    if (!overlayState.engineerEnabled) return;
+    if (!bindingMatches(readEngineerConfig().pttBindings, e.dev, e.button)) return;
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("engineer:ptt", { state: e.type });
+  },
+});
+function startPtt() {
+  if (process.env.IFUEL_NO_JOYSTICK) { joystickStatus = { ok: false, reason: "desactivado" }; return; } // tests: SDL mantiene vivo el proceso
+  joystickStatus = joystick.start(); if (!joystickStatus.ok) console.warn("[iFuel] mandos no disponibles:", joystickStatus.reason); }
+function assignPttButton() {
+  if (!joystickStatus.ok) { notify("iFuel: ingeniero", `No se pueden leer los mandos: ${joystickStatus.reason}`); return; }
+  if (pttAssign) pttAssign.cancel();
+  notify("iFuel: ingeniero", "Pulsa ahora el botón del volante que quieres usar para hablar (10 s).");
+  pttAssign = createAssignSession(10000, (b) => {
+    pttAssign = null;
+    if (!b) { notify("iFuel: ingeniero", "No se detectó ningún botón. Usa «Ver botones del volante» para comprobar que el volante se ve."); return; }
+    writePttBindings(normalizeBindings([...readEngineerConfig().pttBindings, b]));
+    notify("iFuel: ingeniero", `Botón asignado: ${b.name || "dispositivo"} · botón ${b.button}.`);
+  });
+}
+let joyDiagWindow = null;
+function openJoyDiag() {
+  if (joyDiagWindow && !joyDiagWindow.isDestroyed()) { joyDiagWindow.focus(); return; }
+  joyDiagWindow = new BrowserWindow({
+    width: 420, height: 460, title: "iFuel · Botones del volante", autoHideMenuBar: true, backgroundColor: "#0b0f14",
+    webPreferences: { preload: path.join(__dirname, "joyDiagPreload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  joyDiagWindow.setMenu(null);
+  joyDiagWindow.loadFile(path.join(__dirname, "joyDiag.html"));
+}
+handleTrusted("joydiag:get", () => ({ status: joystickStatus, devices: joystick.devices() }));
+
 // Las órdenes de boxes solo entran por IPC desde la propia app (el WebSocket también lo usan páginas OBS)
 handleTrusted("engineer:pit-command", (_e, cmd) => telemetryHandle?.pitCommand?.(cmd) ?? { ok: false, reason: "sin-servidor" });
 
@@ -1096,7 +1144,7 @@ function buildLegacyMenuTemplate() {
       label: "Ingeniero",
       submenu: [
         {
-          label: "Activar atajos del ingeniero (respuestas y boxes)",
+          label: "Activar ingeniero (atajos y botón de hablar)",
           type: "checkbox",
           checked: !!overlayState.engineerEnabled,
           click: (item) => {
@@ -1105,6 +1153,18 @@ function buildLegacyMenuTemplate() {
             sendOverlayState();
             registerEngineerShortcuts();
           },
+        },
+        {
+          label: "Asignar botón de hablar (pulsa un botón del volante)",
+          click: () => assignPttButton(),
+        },
+        {
+          label: "Quitar botones de hablar asignados",
+          click: () => { writePttBindings([]); notify("iFuel: ingeniero", "Botones de hablar eliminados."); },
+        },
+        {
+          label: "Ver botones del volante",
+          click: () => openJoyDiag(),
         },
         {
           label: "Editar atajos y frases (abre ingeniero.json)",
@@ -2013,6 +2073,7 @@ if (!gotSingleInstanceLock) {
     registerShortcuts();
     readEngineerConfig(); // crea ingeniero.json la primera vez
     registerEngineerShortcuts();
+    startPtt();
     startBetaSession();
     scheduleUpdateChecks();
 
@@ -2035,6 +2096,7 @@ if (!gotSingleInstanceLock) {
 app.on("before-quit", (event) => {
   if (quitting) return;
   quitting = true;
+  try { joystick.stop(); } catch { /* ya parado */ }
   event.preventDefault();
   // las ventanas desaparecen ya: el cierre (servidor + informe) puede tardar unos segundos
   for (const w of [replayWindow, mainWindow]) {

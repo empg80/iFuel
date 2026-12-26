@@ -10,6 +10,7 @@ import Module from "node:module";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
+process.env.IFUEL_NO_JOYSTICK = "1"; // sin SDL real en el test
 process.env.IFUEL_BETA_AUTOSAVE_MS = "300"; // autoguardado rapido para el test
 
 function loadMain({ version }) {

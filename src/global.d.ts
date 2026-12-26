@@ -68,6 +68,7 @@ declare global {
     getEngineerConfig?(): Promise<{ phrases: Record<string, string>; fuelStep: number; fuelBigStep: number }>;
     pitCommand?(cmd: unknown): Promise<{ ok: boolean; reason?: string }>;
     onEngineerCommand?(callback: (id: string) => void): () => void;
+    onEngineerPtt?(callback: (p: { state: "down" | "up" }) => void): () => void;
     onEngineerConfig?(callback: (cfg: { phrases: Record<string, string>; fuelStep: number; fuelBigStep: number }) => void): () => void;
     getSpotterPhrases?(): Promise<unknown>;
     onSpotterPhrases?(callback: (phrases: unknown) => void): () => void;

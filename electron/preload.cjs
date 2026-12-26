@@ -47,6 +47,12 @@ contextBridge.exposeInMainWorld("ifuelOverlay", {
     ipcRenderer.on("engineer:config", listener);
     return () => ipcRenderer.removeListener("engineer:config", listener);
   },
+  onEngineerPtt(callback) {
+    if (typeof callback !== "function") return () => {};
+    const listener = (_e, p) => callback(p);
+    ipcRenderer.on("engineer:ptt", listener);
+    return () => ipcRenderer.removeListener("engineer:ptt", listener);
+  },
   getSpotterPhrases: () => ipcRenderer.invoke("spotter:get-phrases"),
   onSpotterPhrases(callback) {
     if (typeof callback !== "function") return () => {};

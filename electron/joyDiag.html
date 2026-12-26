@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Botones del volante</title>
+<style>
+  body{font:14px system-ui,sans-serif;background:#0b0f14;color:#e6edf3;margin:16px}
+  h1{font-size:15px;margin:0 0 4px} p{color:#8b98a5;margin:0 0 12px}
+  .dev{border:1px solid #243040;border-radius:8px;padding:10px;margin-bottom:10px}
+  .name{font-weight:600} .guid{color:#6b7886;font-size:11px;word-break:break-all}
+  .btns{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;min-height:26px}
+  .b{min-width:34px;text-align:center;padding:3px 6px;border-radius:5px;background:#e8412c;color:#fff;font-weight:700}
+  .none{color:#6b7886} .err{color:#ffb454}
+</style></head>
+<body>
+<h1>Botones del volante</h1>
+<p>Pulsa botones del volante: los que estén pulsados aparecen en rojo. Si tu volante no aparece, iFuel no puede leerlo.</p>
+<div id="out"></div>
+<script>
+const out = document.getElementById("out");
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+async function tick(){
+  let r; try { r = await window.joyDiag.get(); } catch { return; }
+  out.replaceChildren();
+  if (!r.status.ok) out.append(el("div","err","No se pueden leer los mandos: " + r.status.reason));
+  else if (!r.devices.length) out.append(el("div","none","No se detecta ningún dispositivo de juego. Comprueba que el volante está conectado."));
+  for (const d of r.devices){
+    const box = el("div","dev"); box.append(el("div","name",d.name || "Dispositivo"), el("div","guid",d.guid));
+    const row = el("div","btns");
+    if (!d.pressed.length) row.append(el("span","none","ningún botón pulsado"));
+    for (const b of d.pressed) row.append(el("span","b",String(b)));
+    box.append(row); out.append(box);
+  }
+}
+tick(); setInterval(tick, 100);
+</script></body></html>
