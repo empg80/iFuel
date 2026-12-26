@@ -15,6 +15,9 @@ type Props = {
   variant?: "free" | "pitboard";
 };
 
+// Con pocos coches las filas se estiran para llenar el panel, pero sin pasar de esta altura (antes 52 px: demasiado anchas)
+const MAX_ROW_H = 32;
+
 export const RaceStandingsWidgetContainer: React.FC<Props> = ({
   state,
   raceStandingsRows,
@@ -109,7 +112,7 @@ export const RaceStandingsWidgetContainer: React.FC<Props> = ({
     const avail = (limitBottom - tableTop) / k - 4;
     const per = (avail - fixed) / data.length; // altura que puede tener cada fila (con su margen)
     const margin = rect(data[0]) - data[0].getBoundingClientRect().height / k;
-    const target = Math.max(rowPitch.current - margin, Math.min(52, Math.floor(per - margin)));
+    const target = Math.max(rowPitch.current - margin, Math.min(MAX_ROW_H, Math.floor(per - margin)));
     // Comprobación final: si aun así se sale del panel (fuentes distintas, etc.), recorta filas o altura
     const over = (last.bottom - limitBottom) / k;
     if (over > 1) {
