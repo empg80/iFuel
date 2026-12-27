@@ -106,6 +106,7 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
   let rec: KaldiRecognizer | null = null;
   let texts: string[] = [];
   let chunks = 0;
+  let releasing: Promise<string[]> | null = null;
   let lvl = 0;
   let peak = 0;
   let holding = false;
@@ -195,7 +196,23 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
       holding = true;
       return true;
     },
-    async release() {
+    // Varios "soltar" seguidos (rebote del botón, varios botones asignados) comparten resultado: antes cada uno
+    // devolvía [] y el ingeniero decía «no te he entendido» varias veces
+    release() { return (releasing ??= doRelease().finally(() => { releasing = null; })); },
+    stop() {
+      stopped = true; holding = false;
+      try { rec?.remove(); } catch { /* liberado */ }
+      rec = null;
+      try { node?.disconnect(); } catch { /* desconectado */ }
+      stream?.getTracks().forEach((t) => t.stop());
+      void ctx?.close().catch(() => {});
+      model?.terminate();
+      model = null; node = null; ctx = null; stream = null;
+    },
+  };
+
+  async function doRelease(): Promise<string[]> {
+    {
       if (!holding || !rec) return [];
       const r = rec;
       await new Promise((res) => setTimeout(res, TAIL_MS));
@@ -211,16 +228,6 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
       // Para el informe beta: si pico≈0 el micrófono no entrega audio; si hay audio y sale "[unk]", el problema es el reconocimiento
       opts.onDiag?.(`pulsación: ${chunks} bloques de audio, pico ${peak.toFixed(3)}, resultados ${JSON.stringify(out)}`);
       return out;
-    },
-    stop() {
-      stopped = true; holding = false;
-      try { rec?.remove(); } catch { /* liberado */ }
-      rec = null;
-      try { node?.disconnect(); } catch { /* desconectado */ }
-      stream?.getTracks().forEach((t) => t.stop());
-      void ctx?.close().catch(() => {});
-      model?.terminate();
-      model = null; node = null; ctx = null; stream = null;
-    },
-  };
+    }
+  }
 }

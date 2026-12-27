@@ -161,3 +161,15 @@ test("level() devuelve el pico desde la última lectura y mics() lista entradas 
   const m = await eng.mics();
   assert.deepEqual(m.list, ["Micro USB Blue Yeti", "Realtek"]);
 });
+
+test("varios release seguidos comparten el mismo resultado (no repiten «no te he entendido»)", async () => {
+  rig.mic = "";
+  const { eng } = rig();
+  await eng.start();
+  eng.hold();
+  const [a, b, c] = await Promise.all([eng.release(), eng.release(), eng.release()]);
+  assert.deepEqual(a, ["añade seis litros"]);
+  assert.deepEqual(b, a);
+  assert.deepEqual(c, a);
+  assert.deepEqual(await eng.release(), [], "sin hold no hay nada");
+});
