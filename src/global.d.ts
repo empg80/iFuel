@@ -12,6 +12,7 @@ declare global {
     rejoinVisible?: boolean;
     engineerEnabled?: boolean;
     engineerVoice?: boolean;
+    engineerAlerts?: string[];
     rejoinScale?: number;
     engineerBadgeVisible?: boolean;
     engineerBadgeScale?: number;

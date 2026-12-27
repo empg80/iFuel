@@ -90,7 +90,11 @@
 "si necesitas parar": "c87.ogg",
 "tus incidentes": "c88.ogg",
 "añadir o quitar litros": "c89.ogg",
-"cuatro neumáticos o borrar la parada": "c90.ogg"
+"cuatro neumáticos o borrar la parada": "c90.ogg",
+"gasolina para menos de": "c91.ogg",
+"mitad de carrera": "c92.ogg",
+"subes a la posición": "c93.ogg",
+"bajas a la posición": "c94.ogg"
 },
 "classes": {
 "LMP2": "k_lmp2.ogg",

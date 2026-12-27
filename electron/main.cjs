@@ -227,6 +227,7 @@ const DEFAULT_OVERLAY_STATE = {
   rejoinVisible: true,
   engineerBadgeVisible: true,
   engineerVoice: false,
+  engineerAlerts: [], // avisos automáticos del ingeniero activados (ids de src/engineer/proactive.ts); ninguno por defecto
   standingsVisible: true,
   standingsIrDelta: true, // muestra la variación de iRating estimada en la clasificación (solo en carrera)
   driverVisible: true,
@@ -328,6 +329,7 @@ function validateOverlayState(candidate) {
   for (const key of ["spotterEnabled", "spotterTones", "spotterVoice", "spotterAlerts"]) {
     if (typeof candidate[key] !== "boolean") return false;
   }
+  if (candidate.engineerAlerts !== undefined && (!Array.isArray(candidate.engineerAlerts) || !candidate.engineerAlerts.every((x) => typeof x === "string"))) return false;
   if (!Array.isArray(candidate.spotterMuted) || !candidate.spotterMuted.every((x) => typeof x === "string")) return false;
   if (!["claude", "dave", "system"].includes(candidate.spotterVoiceName)) return false;
   if (typeof candidate.spotterVolume !== "number" || !(candidate.spotterVolume >= 0.1 && candidate.spotterVolume <= 1)) {
@@ -988,6 +990,7 @@ handleTrusted("overlay:update-partial", (_event, partial) => {
   }
 
 const allowedKeys = new Set([
+  "engineerAlerts",
   "fuelVisible",
   "standingBattleVisible",
   "yellowVisible",
@@ -1389,6 +1392,26 @@ function buildLegacyMenuTemplate() {
             setEngineerVoice(item.checked);
             if (item.checked) notify("iFuel: ingeniero", "Voz activada. La primera vez se descarga el modelo de voz en español (unos 40 MB).");
           },
+        },
+        {
+          label: "Avisos automáticos del ingeniero",
+          submenu: [
+            ["fuelLaps", "Gasolina para pocas vueltas (4 y 2)"],
+            ["incidents", "Incidentes (cuando suben)"],
+            ["milestones", "Hitos de carrera (mitad, 10 y 5 vueltas, 10 y 5 minutos)"],
+            ["position", "Cambios de posición"],
+          ].map(([id, label]) => ({
+            label,
+            type: "checkbox",
+            checked: (overlayState.engineerAlerts ?? []).includes(id),
+            click: (item) => {
+              const set = new Set(overlayState.engineerAlerts ?? []);
+              if (item.checked) set.add(id); else set.delete(id);
+              overlayState.engineerAlerts = [...set];
+              saveOverlayState();
+              sendOverlayState();
+            },
+          })),
         },
         {
           label: "Micrófono del ingeniero",

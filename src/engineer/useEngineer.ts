@@ -6,6 +6,7 @@ import { isNaturalVoice, preloadVoice } from "../spotter/natural";
 import { buildGrammar, parseUtterance, type ExtraPhrases } from "./voiceGrammar";
 import { createVoiceEngine, type VoiceEngine } from "./voiceEngine";
 import { getVoiceUi, setVoiceUi } from "./voiceStatus";
+import { initialProactiveMemory, proactiveFor } from "./proactive";
 import {
   DEFAULT_ENGINEER_PHRASES, ENGINEER_COMMANDS, runEngineerCommand,
   type EngineerCommandId, type EngineerPhrases, type EngineerState,
@@ -15,7 +16,7 @@ const PLANNED_FUEL_MS = 1500; // tras mandar un repostaje, el estado tarda un in
 
 /** Ingeniero de pista: los atajos globales (Electron) llegan por IPC; responde por voz y ajusta la parada en iRacing. */
 export function useEngineer(state: IfuelState | null) {
-  const overlay = useOverlayState() as { spotterVolume?: number; spotterVoiceName?: string; engineerEnabled?: boolean; engineerVoice?: boolean };
+  const overlay = useOverlayState() as { spotterVolume?: number; spotterVoiceName?: string; engineerEnabled?: boolean; engineerVoice?: boolean; engineerAlerts?: string[] };
   const voiceOn = !!overlay.engineerEnabled && !!overlay.engineerVoice;
   const engineRef = useRef<VoiceEngine | null>(null);
   // El motor espera a tener la configuración (micrófono elegido) y se reinicia si el usuario cambia de micrófono
@@ -32,6 +33,16 @@ export function useEngineer(state: IfuelState | null) {
   const voiceSayRef = useRef<((t: string) => void) | null>(null);
   const voiceOnRef = useRef(false);
   useEffect(() => { voiceOnRef.current = voiceOn; });
+
+  // Avisos automáticos (fase 3): cada uno con su interruptor en el menú Ingeniero; todos apagados por defecto
+  const proMemRef = useRef(initialProactiveMemory());
+  const alertsOn = overlay.engineerAlerts;
+  useEffect(() => {
+    if (!overlay.engineerEnabled || !state || state.isReplayPlaying || state.onPitRoad) return;
+    const r = proactiveFor(proMemRef.current, state as unknown as Parameters<typeof proactiveFor>[1], alertsOn ?? [], Date.now(), cfgRef.current.phrases);
+    proMemRef.current = r.mem;
+    if (r.say.length && !getVoiceUi().listening) voiceSayRef.current?.(r.say.join(", "));
+  }, [state, alertsOn, overlay.engineerEnabled]);
 
   // Motor de voz: solo existe con el ingeniero y la voz activados (y entonces se pide el micrófono)
   useEffect(() => {

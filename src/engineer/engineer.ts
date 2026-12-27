@@ -64,6 +64,10 @@ export const DEFAULT_ENGINEER_PHRASES: EngineerPhrases = {
   incidentsOne: "Llevas un incidente",
   incidentsNone: "Sin incidentes",
   noData: "Aún no tengo ese dato",
+  alertFuelLaps: "Gasolina para menos de {vueltas} vueltas",
+  alertHalf: "Mitad de carrera",
+  alertPosUp: "Subes a la posición {posicion}",
+  alertPosDown: "Bajas a la posición {posicion}",
   failed: "No he podido cambiar la parada",
   unknown: "No te he entendido",
   voiceLoading: "Aún estoy cargando la voz",
@@ -85,7 +89,7 @@ export function speakLapTime(sec: number): string {
   return `${m > 0 ? `${m} ${m === 1 ? "minuto" : "minutos"} ` : ""}${s} con ${d}`;
 }
 
-function speakDuration(sec: number): string {
+export function speakDuration(sec: number): string {
   const h = Math.floor(sec / 3600);
   const m = Math.round((sec - h * 3600) / 60);
   const parts: string[] = [];

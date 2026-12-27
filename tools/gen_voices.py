@@ -30,6 +30,8 @@ CHUNKS = [
     "delante a", "segundos", "detrás a", "no tengo ningún coche delante", "no tengo ningún coche detrás", "neumáticos el más gastado conserva un", "por ciento y la temperatura máxima es", "grados", "por ciento", "no necesitas parar llegas al final con la gasolina que tienes", "sí te faltan", "litros para llegar al final", "sí y con una sola parada no basta te faltan", "llevas", "incidentes", "llevas un incidente", "sin incidentes", "no te he entendido", "aún estoy cargando la voz", "vuelta", "medido hace", "medido en la última parada",
     # Ingeniero: frase de ayuda troceada por comas (el montaje de clips admite trozos de hasta 16 palabras)
     "puedes pedirme la última vuelta", "la mejor vuelta", "la gasolina", "la posición", "la distancia al de delante o al de detrás", "el estado de los neumáticos", "si necesitas parar", "tus incidentes", "añadir o quitar litros", "cuatro neumáticos o borrar la parada",
+    # Ingeniero (fase 3: avisos automáticos)
+    "gasolina para menos de", "mitad de carrera", "subes a la posición", "bajas a la posición",
 ]
 # Nombre de clase (normalizado: mayúsculas, sin espacios) -> cómo se pronuncia
 CLASSES = {
