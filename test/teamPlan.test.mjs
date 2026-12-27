@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { newProfile, hasData, exportProfile, parseProfiles, parseTeam, planTeam, teamPlanText, MAX_DRIVERS } from "../src/utils/teamPlan.ts";
 
 const P = (name, lapS, fuel, extra = {}) => newProfile(name, { lapS, fuelPerLap: fuel, ...extra }, Math.floor(Math.random() * 1e9));
-const BASE = { durationMin: 180, tankL: 75, pitLossS: 55, driverChangeS: 30, marginLaps: 1, maxStintMin: 0, maxTotalMin: 0, mode: "equal" };
+const BASE = { durationMin: 180, tankL: 75, pitLossS: 55, driverChangeS: 30, marginLaps: 1, maxStintMin: 0, maxTotalMin: 0, seqStints: 1, mode: "equal" };
 const team = () => [P("Ana", 100, 3.0), P("Beto", 102, 3.1), P("Carlos", 104, 3.2)];
 
-test("reparto equilibrado: nadie repite seguido y el tiempo al volante es parecido", () => {
+test("reparto equilibrado: con 1 stint por turno nadie repite seguido y el tiempo al volante es parecido", () => {
   const p = planTeam(BASE, team());
   assert.ok(p.totalLaps > 80 && p.stops >= 3);
   for (let i = 1; i < p.stints.length; i++) assert.notEqual(p.stints[i].driverId, p.stints[i - 1].driverId);
@@ -110,4 +110,43 @@ test("texto exportado del plan", () => {
   assert.match(t, /^Daytona 24h/);
   assert.match(t, /S1 \w+: \d+ v \(V1\) 0h00–/);
   assert.match(t, /→ meta/);
+});
+
+const runs = (p) => { const r = []; for (const s of p.stints) { if (r.at(-1)?.id === s.driverId) r.at(-1).n++; else r.push({ id: s.driverId, n: 1 }); } return r; };
+
+test("stints seguidos: por defecto se dobla (2 por turno) y no se supera el máximo", () => {
+  const { seqStints, ...noSeq } = BASE;
+  const p = planTeam({ ...noSeq, durationMin: 720 }, team());
+  const r = runs(p);
+  assert.ok(r.every((x) => x.n <= 2), JSON.stringify(r));
+  assert.ok(r.filter((x) => x.n === 2).length >= r.length - 2, "casi todos los turnos son dobles: " + JSON.stringify(r));
+  // entre dos stints del mismo piloto no se paga cambio de piloto
+  const first = p.stints.find((s, i) => i && p.stints[i - 1].driverId === s.driverId);
+  assert.ok(first);
+  const a = p.stints.findIndex((s, i) => i && p.stints[i - 1].driverId === s.driverId);
+  assert.equal(p.stints[a].startS - p.stints[a - 1].endS, 55);
+});
+
+test("stints seguidos: cada piloto fija el suyo y manda sobre el del equipo", () => {
+  const t = team(); t[0].seq = 3; t[1].seq = 1;
+  const p = planTeam({ ...BASE, durationMin: 720, seqStints: 2 }, t);
+  const r = runs(p);
+  assert.ok(r.filter((x) => x.id === t[0].id).every((x) => x.n <= 3) && r.some((x) => x.id === t[0].id && x.n === 3));
+  assert.ok(r.filter((x) => x.id === t[1].id).every((x) => x.n === 1));
+  assert.ok(r.filter((x) => x.id === t[2].id).every((x) => x.n <= 2));
+});
+
+test("stints seguidos: el tope de conducción corta el turno y el cambio sí se paga", () => {
+  const t = team(); t.forEach((x) => (x.maxDriveMin = 40));
+  const p = planTeam({ ...BASE, durationMin: 120, seqStints: 4 }, t);
+  for (let i = 1; i < p.stints.length; i++) {
+    const same = p.stints[i].driverId === p.stints[i - 1].driverId;
+    assert.equal(p.stints[i].startS - p.stints[i - 1].endS, same ? 55 : 85);
+  }
+});
+
+test("parseTeam conserva seq válido y descarta el inválido", () => {
+  const out = parseTeam([{ id: "a", name: "A", lapS: 100, fuelPerLap: 3, maxDriveMin: 0, seq: 3 }, { id: "b", name: "B", lapS: 100, fuelPerLap: 3, maxDriveMin: 0, seq: 9 }]);
+  assert.equal(out[0].seq, 3);
+  assert.equal(out[1].seq, undefined);
 });

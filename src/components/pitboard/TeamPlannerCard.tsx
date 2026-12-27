@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
-import { newProfile, parseTeam, parseProfiles, exportProfile, planTeam, teamPlanText, hasData, MAX_DRIVERS, type DriverProfile, type TeamInput } from "../../utils/teamPlan";
+import { newProfile, parseTeam, parseProfiles, exportProfile, planTeam, teamPlanText, hasData, MAX_DRIVERS, MAX_SEQ, DEFAULT_SEQ, type DriverProfile, type TeamInput } from "../../utils/teamPlan";
 
+const SEQ_KEY = "ifuel-planner-team-seq";
 const TEAM_KEY = "ifuel-planner-team";
 const readTeam = (): DriverProfile[] => { try { return parseTeam(localStorage.getItem(TEAM_KEY)); } catch { return []; } };
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
@@ -13,13 +14,15 @@ const parseLap = (v: string): number => {
   return m ? Number(m[1]) * 60 + Number(m[2]) : Number(t);
 };
 
-export type TeamBase = Omit<TeamInput, "mode">;
+export type TeamBase = Omit<TeamInput, "mode" | "seqStints">;
 type Me = { name: string; lapS: number | null; fuelPerLap: number | null; iRating: number | null };
 
 /** Plan de relevos del equipo: cada piloto con su ritmo y consumo (de iFuel, de un .ibt o a mano) y el reparto de stints. */
 export const TeamPlannerCard: React.FC<{ base: TeamBase | null; car: string; track: string; me: Me }> = ({ base, car, track, me }) => {
   const [team, setTeamState] = useState<DriverProfile[]>(readTeam);
   const [mode, setMode] = useState<"equal" | "pace">("equal");
+  const [seq, setSeqState] = useState<number>(() => { try { const v = Number(localStorage.getItem(SEQ_KEY)); return v >= 1 && v <= MAX_SEQ ? v : DEFAULT_SEQ; } catch { return DEFAULT_SEQ; } });
+  const setSeq = (v: number) => { setSeqState(v); try { localStorage.setItem(SEQ_KEY, String(v)); } catch { /* en memoria */ } };
   const [paste, setPaste] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,7 +33,7 @@ export const TeamPlannerCard: React.FC<{ base: TeamBase | null; car: string; tra
   const update = (id: string, patch: Partial<DriverProfile>) => persist(team.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   const add = (p: DriverProfile) => persist([...team, p].slice(0, MAX_DRIVERS));
 
-  const plan = useMemo(() => (base ? planTeam({ ...base, mode }, team) : null), [base, mode, team]);
+  const plan = useMemo(() => (base ? planTeam({ ...base, seqStints: seq, mode }, team) : null), [base, mode, seq, team]);
   const title = `${[car, track].filter(Boolean).join(" · ") || "Plan de relevos"} · ${mode === "pace" ? "por ritmo" : "equilibrado"}`;
 
   const importText = () => {
@@ -102,7 +105,7 @@ export const TeamPlannerCard: React.FC<{ base: TeamBase | null; car: string; tra
 
           {team.length > 0 && (
             <table className="pb-planner__tbl pb-team__tbl">
-              <thead><tr><th>Piloto</th><th>Ritmo</th><th>L/vuelta</th><th>iRating</th><th>Máx. min</th><th>Datos</th><th></th></tr></thead>
+              <thead><tr><th>Piloto</th><th>Ritmo</th><th>L/vuelta</th><th>iRating</th><th>Máx. min</th><th>Seguidos</th><th>Datos</th><th></th></tr></thead>
               <tbody>
                 {team.map((p) => (
                   <tr key={p.id} className={hasData(p) ? "" : "is-missing"}>
@@ -111,6 +114,10 @@ export const TeamPlannerCard: React.FC<{ base: TeamBase | null; car: string; tra
                     <td><input aria-label={`Consumo de ${p.name}`} defaultValue={p.fuelPerLap > 0 ? p.fuelPerLap.toFixed(2) : ""} key={`${p.id}-f-${p.fuelPerLap}`} placeholder="3.10" inputMode="decimal" onBlur={(e) => { const v = Number(e.target.value.replace(",", ".")); if (Number.isFinite(v) && v >= 0.05 && v <= 60) update(p.id, { fuelPerLap: v }); }} /></td>
                     <td><input aria-label={`iRating de ${p.name}`} defaultValue={p.iRating ?? ""} key={`${p.id}-r-${p.iRating}`} inputMode="numeric" onBlur={(e) => { const v = Math.round(Number(e.target.value)); update(p.id, { iRating: Number.isFinite(v) && v > 0 && v <= 30000 ? v : null }); }} /></td>
                     <td><input aria-label={`Máximo de ${p.name}`} defaultValue={p.maxDriveMin || ""} key={`${p.id}-m-${p.maxDriveMin}`} placeholder="sin tope" inputMode="numeric" onBlur={(e) => { const v = Math.round(Number(e.target.value)); update(p.id, { maxDriveMin: Number.isFinite(v) && v > 0 && v <= 2000 ? v : 0 }); }} /></td>
+                    <td><select aria-label={`Stints seguidos de ${p.name}`} value={p.seq ?? 0} onChange={(e) => { const v = Number(e.target.value); update(p.id, { seq: v >= 1 ? v : undefined }); }}>
+                      <option value={0}>equipo ({seq})</option>
+                      {Array.from({ length: MAX_SEQ }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n === 1 ? "1 (sin doblar)" : n === 2 ? "2 (doble)" : n}</option>)}
+                    </select></td>
                     <td><small>{p.source === "ifuel" ? "iFuel" : p.source === "ibt" ? "telemetría" : "a mano"}</small></td>
                     <td><button type="button" aria-label={`Quitar a ${p.name}`} onClick={() => persist(team.filter((x) => x.id !== p.id))}>✕</button></td>
                   </tr>
@@ -123,6 +130,11 @@ export const TeamPlannerCard: React.FC<{ base: TeamBase | null; car: string; tra
             <div className="pb-team__mode" role="group" aria-label="Cómo repartir">
               <button type="button" className={mode === "equal" ? "is-on" : ""} aria-pressed={mode === "equal"} onClick={() => setMode("equal")}>Equilibrado</button>
               <button type="button" className={mode === "pace" ? "is-on" : ""} aria-pressed={mode === "pace"} onClick={() => setMode("pace")}>Por ritmo</button>
+              <label className="pb-team__seq">Stints seguidos por turno
+                <select value={seq} onChange={(e) => setSeq(Number(e.target.value))}>
+                  {Array.from({ length: MAX_SEQ }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n === 1 ? "1 (sin doblar)" : n === 2 ? "2 (doblar)" : n}</option>)}
+                </select>
+              </label>
             </div>
           )}
 

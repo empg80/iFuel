@@ -1,9 +1,11 @@
 // Plan de relevos de equipo (endurance): fichas de piloto (ritmo, consumo, iRating, máximo al volante) y reparto de stints
 // con el ritmo y el consumo de CADA piloto. Puro (sin React). Las fichas vienen de iFuel (texto exportado), de un .ibt o se escriben a mano.
 export type ProfileSource = "manual" | "ifuel" | "ibt";
-export type DriverProfile = { id: string; name: string; lapS: number; fuelPerLap: number; iRating: number | null; maxDriveMin: number; source: ProfileSource };
+export type DriverProfile = { id: string; name: string; lapS: number; fuelPerLap: number; iRating: number | null; maxDriveMin: number; seq?: number; source: ProfileSource };
 
 export const MAX_DRIVERS = 12;
+export const MAX_SEQ = 4;
+export const DEFAULT_SEQ = 2;
 const MAX_NAME = 40;
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const cleanName = (v: unknown) => (typeof v === "string" ? Array.from(v, (c) => (c.charCodeAt(0) < 32 ? " " : c)).join("").trim().slice(0, MAX_NAME) : "");
@@ -47,6 +49,8 @@ export function parseProfiles(text: string): { profiles: DriverProfile[]; car: s
   return { profiles: out, car, track, rejected };
 }
 
+const seqOk = (n: number | null | undefined): n is number => n != null && n >= 1 && n <= MAX_SEQ;
+
 /** Lee el equipo guardado descartando lo que no tenga la forma esperada. */
 export function parseTeam(raw: unknown): DriverProfile[] {
   let arr: unknown = raw;
@@ -60,7 +64,7 @@ export function parseTeam(raw: unknown): DriverProfile[] {
     const lapS = num(o.lapS), fuel = num(o.fuelPerLap), max = num(o.maxDriveMin), ir = num(o.iRating);
     if (!id || !name || lapS == null || fuel == null || max == null || max < 0 || max > 2000 || lapS < 0 || fuel < 0) continue;
     const source: ProfileSource = o.source === "ifuel" || o.source === "ibt" ? o.source : "manual";
-    out.push({ id, name, lapS, fuelPerLap: fuel, iRating: ir != null && ir >= 0 && ir <= 30000 ? Math.round(ir) : null, maxDriveMin: max, source });
+    out.push({ id, name, lapS, fuelPerLap: fuel, iRating: ir != null && ir >= 0 && ir <= 30000 ? Math.round(ir) : null, maxDriveMin: max, ...(seqOk(num(o.seq)) ? { seq: Math.round(num(o.seq)!) } : {}), source });
     if (out.length >= MAX_DRIVERS) break;
   }
   return out;
@@ -70,6 +74,7 @@ export type TeamInput = {
   durationMin: number; tankL: number; pitLossS: number; driverChangeS: number; marginLaps: number;
   maxStintMin: number; // máximo continuo al volante (0 = sin límite)
   maxTotalMin: number; // máximo por piloto en toda la carrera (0 = sin límite)
+  seqStints?: number; // stints seguidos por turno de piloto (1–4; por defecto 2: se dobla). Cada piloto puede fijar el suyo (seq)
   mode: "equal" | "pace"; // equal: reparto equilibrado · pace: más vueltas a los más rápidos (hasta +50 % sobre el reparto igual)
 };
 export type TeamStint = { n: number; driverId: string; name: string; fromLap: number; laps: number; startS: number; endS: number; driveS: number; refuelL: number | null; fuelL: number };
@@ -92,7 +97,9 @@ export function planTeam(inp: TeamInput, team: DriverProfile[]): TeamPlan {
   const drove = new Map<string, number>(usable.map((p) => [p.id, 0]));
   const count = new Map<string, number>(usable.map((p) => [p.id, 0]));
   const stints: TeamStint[] = [];
-  let t = 0, lap = 1, prev: string | null = null, pitTime = 0, relaxed = false;
+  let t = 0, lap = 1, prev: string | null = null, pitTime = 0, relaxed = false, streak = 0;
+  const teamSeq = Math.min(MAX_SEQ, Math.max(1, Math.round(inp.seqStints ?? DEFAULT_SEQ)));
+  const seqOf = (p: DriverProfile) => (seqOk(p.seq) ? p.seq : teamSeq);
 
   const maxLapsFor = (p: DriverProfile) => {
     let m = Math.floor(inp.tankL / p.fuelPerLap - Math.max(0, inp.marginLaps));
@@ -103,15 +110,17 @@ export function planTeam(inp: TeamInput, team: DriverProfile[]): TeamPlan {
     const can = usable.filter((p) => maxLapsFor(p) >= 1);
     if (!can.length) return null;
     const remaining = (p: DriverProfile) => capOf(p) - (drove.get(p.id) ?? 0);
-    let pool = can.filter((p) => remaining(p) >= p.lapS && (usable.length < 2 || p.id !== prev));
+    // el piloto que está en su turno sigue (stints seguidos) mientras le queden turnos, tiempo y combustible por vuelta
+    const stay: DriverProfile | undefined = prev != null && streak > 0 && streak < seqOf(can.find((p) => p.id === prev) ?? usable[0]) ? can.find((p) => p.id === prev && remaining(p) >= p.lapS) : undefined;
+    let pool = stay ? [stay] : can.filter((p) => remaining(p) >= p.lapS && (usable.length < 2 || p.id !== prev));
     if (!pool.length) { // todos al tope: se relaja, con aviso
       pool = can.filter((p) => usable.length < 2 || p.id !== prev);
       if (!pool.length) pool = can;
       relaxed = true;
     }
-    const pick = inp.mode === "pace"
+    const pick: DriverProfile = stay ?? (inp.mode === "pace"
       ? pool.reduce((a, b) => (b.lapS < a.lapS ? b : a))
-      : pool.reduce((a, b) => ((drove.get(b.id) ?? 0) < (drove.get(a.id) ?? 0) ? b : a));
+      : pool.reduce((a, b) => ((drove.get(b.id) ?? 0) < (drove.get(a.id) ?? 0) ? b : a)));
     let laps = Math.min(maxLapsFor(pick), Math.ceil((durationS - t) / pick.lapS));
     if (!relaxed || remaining(pick) >= pick.lapS) laps = Math.max(1, Math.min(laps, Math.floor(Math.max(remaining(pick), pick.lapS) / pick.lapS)));
     const driveS = laps * pick.lapS;
@@ -120,7 +129,8 @@ export function planTeam(inp: TeamInput, team: DriverProfile[]): TeamPlan {
     const last = t >= durationS;
     let refuel: number | null = null;
     if (!last) {
-      const swap = usable.length > 1 ? Math.max(0, inp.driverChangeS) : 0;
+      const more = streak + 1 < seqOf(pick) && remaining(pick) - driveS >= pick.lapS;
+      const swap = usable.length > 1 && !more ? Math.max(0, inp.driverChangeS) : 0;
       const loss = Math.max(0, inp.pitLossS) + swap;
       t += loss; pitTime += loss;
       refuel = Math.min(inp.tankL, laps * pick.fuelPerLap + Math.max(0, inp.marginLaps) * pick.fuelPerLap);
@@ -129,6 +139,7 @@ export function planTeam(inp: TeamInput, team: DriverProfile[]): TeamPlan {
     lap += laps;
     drove.set(pick.id, (drove.get(pick.id) ?? 0) + driveS);
     count.set(pick.id, (count.get(pick.id) ?? 0) + 1);
+    streak = prev === pick.id ? streak + 1 : 1;
     prev = pick.id;
   }
   // El repostaje de cada parada es para el SIGUIENTE stint: se recalcula con el consumo del piloto que sale
@@ -139,6 +150,10 @@ export function planTeam(inp: TeamInput, team: DriverProfile[]): TeamPlan {
   const totalDrive = [...drove.values()].reduce((a, b) => a + b, 0) || 1;
   const drivers = usable.map((p) => ({ id: p.id, name: p.name, driveS: drove.get(p.id) ?? 0, pct: ((drove.get(p.id) ?? 0) / totalDrive) * 100, stints: count.get(p.id) ?? 0 }));
   for (const d of drivers) if (d.stints === 0) warnings.push(`${d.name} no conduce en este plan`);
+  if (inp.mode === "equal" && drivers.length > 1) {
+    const pcts = drivers.filter((d) => d.stints > 0).map((d) => d.pct);
+    if (pcts.length > 1 && Math.max(...pcts) - Math.min(...pcts) > 12) warnings.push("Reparto desigual: los turnos fijados (stints seguidos) y el orden sin repetir piloto no dan para igualar el tiempo; ajusta los seguidos o prueba otro orden");
+  }
   if (relaxed) warnings.push("Se han superado los máximos de conducción de algún piloto: hacen falta más pilotos o más margen");
   if (inp.mode === "pace" && !(inp.maxTotalMin > 0)) warnings.push("Modo ritmo: ningún piloto pasa de un 50 % más del reparto igual (pon un máximo si la carrera tiene otro tope)");
   return { totalLaps: lap - 1, stops: stints.length - 1, pitTimeS: pitTime, totalFuelL: stints.reduce((a, s) => a + s.fuelL, 0), stints, drivers, warnings };
