@@ -3,6 +3,7 @@ import type { IfuelState } from "../../useIfuelWebSocket";
 import { planStints } from "../../utils/stintPlan";
 import { clockStr, lapStr } from "./fmt";
 import { parseHistory, carsOf, tracksOf, type HistoryEntry } from "../../utils/historyEntries";
+import { parseSaved, addStrategy, duplicateStrategy, removeStrategy, summarize, toText, PLANNER_KEYS, type SavedStrategy, type PlannerValues } from "../../utils/savedStrategies";
 import { useFixedPlan, setFixedPlan, stepMultiple, type FixedPlan } from "../../utils/fixedPlan";
 
 type Key = "durationMin" | "tankL" | "lapS" | "fuelPerLap" | "pitLossS" | "marginLaps" | "drivers" | "driverChangeS" | "maxDriveMin" | "maxTotalMin" | "yellowPct";
@@ -23,6 +24,9 @@ const FIELDS: { k: Key; label: string; unit: string; step: number; min: number; 
 const load = (): Partial<Record<Key, number>> => {
   try { return JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {}; } catch { return {}; }
 };
+
+const SAVED_KEY = "ifuel-planner-saved";
+const readSaved = (): SavedStrategy[] => { try { return parseSaved(localStorage.getItem(SAVED_KEY)); } catch { return []; } };
 
 const SRC_KEY = "ifuel-planner-source";
 const readSrc = (): { car: string; track: string } | null => {
@@ -119,6 +123,34 @@ export const StintPlannerCard: React.FC<{ state: IfuelState | null }> = ({ state
     const stops = fixed.stops.map((x, k) => (k === i ? { ...x, ...patch, lap: Math.max(1, patch.lap ?? x.lap) } : x));
     setFixedPlan({ ...fixed, stops });
   };
+  // Estrategias con nombre: guardar lo que se ve ahora, recuperarlo, duplicarlo, compararlo y copiarlo como texto
+  const [saved, setSavedState] = useState<SavedStrategy[]>(readSaved);
+  const [name, setName] = useState("");
+  const [cmp, setCmp] = useState<string[]>([]);
+  const [copied, setCopied] = useState<string | null>(null);
+  const persist = (next: SavedStrategy[]) => {
+    setSavedState(next);
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(next)); } catch { /* en memoria */ }
+  };
+  const current = (): PlannerValues | null => {
+    const v = {} as PlannerValues;
+    for (const k of PLANNER_KEYS) { const x = val(k); if (x == null || !Number.isFinite(x)) return null; v[k] = x; }
+    return v;
+  };
+  const carName = entry?.car ?? "";
+  const trackName = entry?.track ?? state?.trackName ?? "";
+  const saveNow = () => {
+    const v = current();
+    if (!v) return;
+    persist(addStrategy(saved, name || `${trackName || "Estrategia"} ${new Date().toLocaleDateString("es-ES")}`, carName, trackName, v));
+    setName("");
+  };
+  const load1 = (st: SavedStrategy) => { setOv({ ...st.values }); try { localStorage.setItem(KEY, JSON.stringify(st.values)); } catch { /* en memoria */ } };
+  const copyText = (st: SavedStrategy) => {
+    void navigator.clipboard?.writeText(toText(st)).then(() => { setCopied(st.id); setTimeout(() => setCopied(null), 1500); }).catch(() => {});
+  };
+  const toggleCmp = (id: string) => setCmp((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id].slice(-2)));
+  const cmpList = cmp.map((id) => saved.find((x) => x.id === id)).filter((x): x is SavedStrategy => !!x);
   const multi = (val("drivers") ?? 1) > 1;
   // Vista resumida en carrera: stint actual, vueltas hasta la parada, repostaje y piloto
   const inRace = !!state?.raceRunning;
@@ -163,6 +195,49 @@ export const StintPlannerCard: React.FC<{ state: IfuelState | null }> = ({ state
             </div>
           );
         })}
+      </div>
+      <div className="pb-planner__saved">
+        <div className="pb-planner__savenew">
+          <input type="text" value={name} maxLength={60} placeholder="Nombre de la estrategia" aria-label="Nombre de la estrategia" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") saveNow(); }} />
+          <button type="button" className="is-primary" onClick={saveNow} disabled={!plan}>Guardar estrategia</button>
+        </div>
+        {saved.length > 0 && (
+          <ul className="pb-planner__list">
+            {saved.map((st) => {
+              const sm = summarize(st.values);
+              return (
+                <li key={st.id}>
+                  <label title="Elige dos para compararlas"><input type="checkbox" checked={cmp.includes(st.id)} onChange={() => toggleCmp(st.id)} /> <b>{st.name}</b></label>
+                  <small>{[st.car, st.track].filter(Boolean).join(" · ")}{sm ? ` · ${sm.stops} paradas · ${sm.totalLaps} v` : " · sin plan"}</small>
+                  <span>
+                    <button type="button" onClick={() => load1(st)}>Cargar</button>
+                    <button type="button" onClick={() => persist(duplicateStrategy(saved, st.id))}>Duplicar</button>
+                    <button type="button" onClick={() => copyText(st)}>{copied === st.id ? "Copiado" : "Copiar texto"}</button>
+                    <button type="button" onClick={() => { persist(removeStrategy(saved, st.id)); setCmp((c) => c.filter((x) => x !== st.id)); }}>Borrar</button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {cmpList.length === 2 && (() => {
+          const [a, b] = cmpList.map((x) => summarize(x.values));
+          const row = (label: string, f: (m: NonNullable<typeof a>) => string) => <tr><th>{label}</th><td>{a ? f(a) : "–"}</td><td>{b ? f(b) : "–"}</td></tr>;
+          const dp = a && b ? b.pitTimeS - a.pitTimeS : null;
+          return (
+            <table className="pb-planner__tbl pb-planner__cmp">
+              <thead><tr><th></th><th>{cmpList[0].name}</th><th>{cmpList[1].name}</th></tr></thead>
+              <tbody>
+                {row("Vueltas", (m) => String(m.totalLaps))}
+                {row("Paradas", (m) => String(m.stops))}
+                {row("Stint máx.", (m) => `${m.maxStintLaps} v`)}
+                {row("Combustible", (m) => `${Math.round(m.totalFuelL)} L`)}
+                {row("Tiempo en boxes", (m) => `${Math.round(m.pitTimeS)} s`)}
+              </tbody>
+              {dp != null && <tfoot><tr><td colSpan={3}>{dp === 0 ? "Mismo tiempo en boxes." : `${dp > 0 ? cmpList[0].name : cmpList[1].name} pierde ${Math.abs(Math.round(dp))} s menos en boxes.`}</td></tr></tfoot>}
+            </table>
+          );
+        })()}
       </div>
       {!plan ? (
         <div className="pb-planner__empty">Faltan datos (consumo o ritmo): da unas vueltas o ajústalos a mano.</div>

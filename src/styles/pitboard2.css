@@ -362,3 +362,12 @@
 .pb-planner__src label{display:flex;flex-direction:column;gap:4px;min-width:0}
 .pb-planner__src select{min-width:180px;max-width:320px;padding:6px 8px;border-radius:8px;background:#121a24;color:inherit;border:1px solid rgba(255,255,255,.14);font:inherit}
 .pb-planner__srcinfo{opacity:.7;font-size:12px;padding-bottom:8px}
+.pb-planner__saved{margin:10px 0;display:flex;flex-direction:column;gap:8px}
+.pb-planner__savenew{display:flex;gap:8px;flex-wrap:wrap}
+.pb-planner__savenew input{flex:1;min-width:180px;padding:6px 8px;border-radius:8px;background:#121a24;color:inherit;border:1px solid rgba(255,255,255,.14);font:inherit}
+.pb-planner__list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pb-planner__list li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04)}
+.pb-planner__list li small{opacity:.7;flex:1;min-width:120px}
+.pb-planner__list li span{display:flex;gap:6px;flex-wrap:wrap}
+.pb-planner__cmp th:first-child{text-align:left}
+.pb-planner__cmp tfoot td{opacity:.8;font-size:12px}
