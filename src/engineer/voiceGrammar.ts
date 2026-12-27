@@ -29,7 +29,7 @@ const FIXED: Record<Exclude<VoiceCommandId, "fuelPlus" | "fuelMinus">, string[]>
   fuelBigPlus: ["añade cinco litros más", "mucha más gasolina"],
   fuelBigMinus: ["quita cinco litros más", "mucha menos gasolina"],
   fuelFinish: ["combustible para terminar", "gasolina para terminar", "lo justo para terminar", "repostaje para terminar"],
-  tyres: ["cuatro neumáticos", "cambio de neumáticos", "cambia los neumáticos", "sin neumáticos", "no cambies neumáticos"],
+  tyres: ["cuatro neumáticos", "neumáticos", "añade neumáticos", "pon neumáticos", "ponme neumáticos", "con neumáticos", "cambio de neumáticos", "cambia los neumáticos", "sin neumáticos", "no cambies neumáticos"],
   clearStop: ["borra la parada", "cancela la parada", "quita la parada", "sin parada"],
   gapAhead: ["distancia al de delante", "a cuánto está el de delante", "cuánto me saca el de delante", "diferencia con el de delante"],
   gapBehind: ["distancia al de detrás", "a cuánto está el de detrás", "cuánta ventaja tengo", "diferencia con el de detrás"],

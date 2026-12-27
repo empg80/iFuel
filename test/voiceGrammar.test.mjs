@@ -61,3 +61,8 @@ test("consultas nuevas: gaps, neumáticos, ¿necesito parar? e incidentes", () =
   assert.equal(parseUtterance("cuánto me saca el de delante ruido"), null);
   assert.ok(buildGrammar().includes("cómo van los neumáticos"), "la gramática usa la ortografía con acentos");
 });
+
+test("«neumáticos» y «añade neumáticos» (lo que dijo Kike en la prueba) son la orden de neumáticos", async () => {
+  const { parseUtterance } = await import("../src/engineer/voiceGrammar.ts");
+  for (const t of ["neumáticos", "añade neumáticos", "pon neumáticos"]) assert.equal(parseUtterance(t)?.id, "tyres", t);
+});
