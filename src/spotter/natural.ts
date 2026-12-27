@@ -15,6 +15,8 @@ const dirOf = (voice: NaturalVoice) => `voices/${voice}/`;
 const cache = new Map<string, HTMLAudioElement>();
 let queue: HTMLAudioElement[] = [];
 let current: HTMLAudioElement | null = null;
+let endCbs: (() => void)[] = [];
+const fireEnd = () => { const c = endCbs; endCbs = []; c.forEach((f) => f()); };
 
 function el(url: string): HTMLAudioElement {
   let a = cache.get(url);
@@ -34,7 +36,7 @@ export function preloadVoice(voice: NaturalVoice) {
 
 function next(volume: number) {
   const a = queue.shift();
-  if (!a) { current = null; return; }
+  if (!a) { current = null; fireEnd(); return; }
   current = a;
   a.volume = volume;
   a.currentTime = 0;
@@ -45,14 +47,16 @@ function next(volume: number) {
 
 export function stopNatural() {
   queue = [];
+  fireEnd();
   if (current) { current.onended = null; current.pause(); current = null; }
 }
 
 /** Reproduce el texto con la voz natural. false = no se pudo (usar la voz del sistema). */
-export function speakNatural(text: string, voice: NaturalVoice, volume: number, interrupt: boolean): boolean {
+export function speakNatural(text: string, voice: NaturalVoice, volume: number, interrupt: boolean, onEnd?: () => void): boolean {
   const clips = toClips(text, voice);
   if (!clips) return false;
   if (interrupt) stopNatural();
+  if (onEnd) endCbs.push(onEnd);
   queue.push(...clips.map((f) => el(dirOf(voice) + f)));
   if (!current) next(volume);
   return true;

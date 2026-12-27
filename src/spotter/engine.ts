@@ -97,12 +97,13 @@ function pickVoice(): SpeechSynthesisVoice | null {
 }
 
 /** Habla en español. `interrupt` corta lo que esté sonando (el spotter lateral manda sobre los avisos). */
-export function speak(text: string, volume: number, interrupt = false, voiceName = "system") {
-  if (isNaturalVoice(voiceName) && speakNatural(text, voiceName, volume, interrupt)) return;
+export function speak(text: string, volume: number, interrupt = false, voiceName = "system", onEnd?: () => void) {
+  if (isNaturalVoice(voiceName) && speakNatural(text, voiceName, volume, interrupt, onEnd)) return;
   const synth = window.speechSynthesis;
-  if (!synth) return;
+  if (!synth) { onEnd?.(); return; }
   if (interrupt) { synth.cancel(); stopNatural(); }
   const u = new SpeechSynthesisUtterance(text);
+  if (onEnd) { u.onend = onEnd; u.onerror = onEnd; }
   u.lang = "es-ES";
   const v = pickVoice();
   if (v) u.voice = v;

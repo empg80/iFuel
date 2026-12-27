@@ -6,6 +6,7 @@ import { isNaturalVoice, preloadVoice } from "../spotter/natural";
 import { buildGrammar, parseUtterance, type ExtraPhrases } from "./voiceGrammar";
 import { createVoiceEngine, type VoiceEngine } from "./voiceEngine";
 import { getVoiceUi, setVoiceUi } from "./voiceStatus";
+import { beginEngineerSpeech } from "./speakingStatus";
 import { initialProactiveMemory, proactiveFor } from "./proactive";
 import {
   DEFAULT_ENGINEER_PHRASES, ENGINEER_COMMANDS, runEngineerCommand,
@@ -100,7 +101,7 @@ export function useEngineer(state: IfuelState | null) {
     void Promise.resolve(api.getEngineerConfig?.()).then(applyCfg).catch(() => setMicKey((k) => k ?? ""));
     const offCfg = api.onEngineerConfig?.(applyCfg);
 
-    const say = (text: string) => speak(text, voiceRef.current.volume, true, voiceRef.current.voiceName);
+    const say = (text: string) => speak(text, voiceRef.current.volume, true, voiceRef.current.voiceName, beginEngineerSpeech());
 
     const execute = async (id: EngineerCommandId, fuelStep?: number) => {
       const cfg = cfgRef.current;

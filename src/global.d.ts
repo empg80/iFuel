@@ -15,7 +15,9 @@ declare global {
     engineerAlerts?: string[];
     rejoinScale?: number;
     engineerBadgeVisible?: boolean;
+    engineerWaveVisible?: boolean;
     engineerBadgeScale?: number;
+    engineerWaveScale?: number;
     standingsVisible?: boolean;
     standingsIrDelta?: boolean;
     driverVisible?: boolean;
