@@ -75,6 +75,8 @@ contextBridge.exposeInMainWorld("ifuelOverlay", {
   ibtList: () => ipcRenderer.invoke("ibt:list"),
   ibtPick: () => ipcRenderer.invoke("ibt:pick"),
   ibtAnalyze: (p, other) => ipcRenderer.invoke("ibt:analyze", p, other ?? null),
+  ibtPickMany: () => ipcRenderer.invoke("ibt:pick-many"),
+  ibtProfile: (p) => ipcRenderer.invoke("ibt:profile", p),
 
   getState: () => ipcRenderer.invoke("overlay:get-state"),
 

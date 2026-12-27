@@ -88,6 +88,8 @@ declare global {
     ibtList?(): Promise<{ dir: string; exists: boolean; files: { path: string; name: string; size: number; mtimeMs: number }[] }>;
     ibtPick?(): Promise<{ path: string; name: string } | null>;
     ibtAnalyze?(path: string, otherPath?: string | null): Promise<{ ok: boolean; result?: unknown; error?: string }>;
+    ibtPickMany?(): Promise<{ path: string; name: string }[]>;
+    ibtProfile?(path: string): Promise<{ ok: boolean; result?: { name: string | null; car: string | null; track: string | null; iRating: number | null; lapS: number; bestS: number; stdS: number | null; fuelPerLap: number | null; laps: number }; error?: string }>;
   }
 
   interface Window {

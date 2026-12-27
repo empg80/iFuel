@@ -24,7 +24,8 @@ function playerInfo(yaml) {
   const idx = yamlValue(yaml, "DriverCarIdx");
   const block = yaml.split(/\n\s*-\s*CarIdx:\s*/).find((b) => b.startsWith(`${idx}\n`) || b.startsWith(`${idx} `));
   const get = (k) => (block ? yamlValue(`\n${block}`, k) : null);
-  return { car: get("CarScreenName") ?? yamlValue(yaml, "CarScreenName"), userName: get("UserName") };
+  const ir = Number(get("IRating"));
+  return { car: get("CarScreenName") ?? yamlValue(yaml, "CarScreenName"), userName: get("UserName"), iRating: Number.isFinite(ir) && ir > 0 ? ir : null };
 }
 
 /** Separa en vueltas con la variable Lap. Devuelve rangos [start, end) de registros. */
@@ -237,6 +238,27 @@ function prepare(src) {
   });
   const clean = laps.filter((l) => l.clean && l.timeS > 0);
   return { r, d, L, n0: r.records, laps, clean, trackName, info };
+}
+
+const median = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+
+/**
+ * Ficha de ritmo y consumo de un piloto a partir de su .ibt (para planificar relevos cuando no usa iFuel).
+ * Solo vueltas completas sin boxes y dentro del 107 % de la mejor: se descartan vueltas de salida, de tráfico o de error.
+ * El consumo es null si el .ibt no trae combustible (hay que escribirlo a mano).
+ */
+export function ibtDriverProfile(src) {
+  const { clean, trackName, info } = prepare(src);
+  const timed = clean.filter((l) => l.timeS > 0);
+  if (!timed.length) throw new Error("No hay vueltas completas sin pasar por boxes en este archivo");
+  const best = Math.min(...timed.map((l) => l.timeS));
+  const pool = timed.filter((l) => l.timeS <= best * 1.07);
+  const fuels = pool.map((l) => l.fuelUsedL).filter((v) => v != null && v > 0);
+  return {
+    name: info.userName ?? null, car: info.car ?? null, track: trackName ?? null, iRating: info.iRating,
+    lapS: median(pool.map((l) => l.timeS)), bestS: best, stdS: std(pool.map((l) => l.timeS)),
+    fuelPerLap: fuels.length ? mean(fuels) : null, laps: pool.length,
+  };
 }
 
 export function analyzeIbt(src, otherSrc = null) {

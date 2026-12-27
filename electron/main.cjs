@@ -936,21 +936,15 @@ handleTrusted("ibt:pick", async (event) => {
   return { path: p, name: path.basename(p) };
 });
 
-handleTrusted("ibt:analyze", (event, filePath, otherPath) => {
-  if (!mainWindow || event.sender !== mainWindow.webContents) return { ok: false, error: "Origen no válido" };
-  if (!isIbtAllowed(filePath)) return { ok: false, error: "Archivo no permitido" };
-  if (otherPath != null && !isIbtAllowed(otherPath)) return { ok: false, error: "Archivo de comparación no permitido" };
+// Hilo aparte con límites: un .ibt dañado o enorme no puede colgar ni agotar la memoria de la app
+function runIbtWorker(data) {
   const baseDir = isDev ? path.join(__dirname, "..") : path.join(__dirname, "..", "..");
   const workerPath = path.join(baseDir, "iFuel-telemetry-node", "ibt", "ibtWorker.mjs");
   return new Promise((resolve) => {
     let done = false;
     const finish = (v) => { if (!done) { done = true; resolve(v); } };
     try {
-      // Límites: un .ibt dañado o enorme no puede colgar ni agotar la memoria de la app
-      const w = new Worker(workerPath, {
-        workerData: { path: path.resolve(filePath), otherPath: otherPath != null ? path.resolve(otherPath) : null },
-        resourceLimits: { maxOldGenerationSizeMb: 1536 },
-      });
+      const w = new Worker(workerPath, { workerData: data, resourceLimits: { maxOldGenerationSizeMb: 1536 } });
       const timer = setTimeout(() => {
         finish({ ok: false, error: "El análisis tardó demasiado y se canceló" });
         w.terminate();
@@ -963,6 +957,32 @@ handleTrusted("ibt:analyze", (event, filePath, otherPath) => {
       finish({ ok: false, error: String(e?.message ?? e) });
     }
   });
+}
+
+handleTrusted("ibt:analyze", (event, filePath, otherPath) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return { ok: false, error: "Origen no válido" };
+  if (!isIbtAllowed(filePath)) return { ok: false, error: "Archivo no permitido" };
+  if (otherPath != null && !isIbtAllowed(otherPath)) return { ok: false, error: "Archivo de comparación no permitido" };
+  return runIbtWorker({ path: path.resolve(filePath), otherPath: otherPath != null ? path.resolve(otherPath) : null });
+});
+
+// Planificador de equipo: elegir varios .ibt (de los pilotos del equipo) y sacar de cada uno su ficha de ritmo y consumo
+handleTrusted("ibt:pick-many", async (event) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return [];
+  const res = await dialog.showOpenDialog(mainWindow, {
+    title: "Telemetría .ibt de los pilotos",
+    defaultPath: fs.existsSync(ibtDir()) ? ibtDir() : app.getPath("documents"),
+    filters: [{ name: "Telemetría iRacing", extensions: ["ibt"] }],
+    properties: ["openFile", "multiSelections"],
+  });
+  if (res.canceled) return [];
+  return res.filePaths.slice(0, 12).map((f) => { const p = path.resolve(f); ibtAllowed.add(p); return { path: p, name: path.basename(p) }; });
+});
+
+handleTrusted("ibt:profile", (event, filePath) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return { ok: false, error: "Origen no válido" };
+  if (!isIbtAllowed(filePath)) return { ok: false, error: "Archivo no permitido" };
+  return runIbtWorker({ mode: "profile", path: path.resolve(filePath) });
 });
 
 // ---- Paleta propia del replay: replay-colores.json en la carpeta de datos (editable) ----

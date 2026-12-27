@@ -128,3 +128,19 @@ test("optimalTips explica la diferencia con la mejor zona", () => {
   assert.ok(t.some((x) => /15 m antes/.test(x)));
   assert.deepEqual(optimalTips(rm, bm, 0.01, 7, 3), []);
 });
+
+import { ibtDriverProfile } from "../ibt/ibtAnalyzer.mjs";
+test("ibt: ficha de piloto (ritmo mediano de vueltas limpias, sin combustible → consumo null)", () => {
+  const p = ibtDriverProfile(buildIbt());
+  assert.equal(p.name, "Yo");
+  assert.equal(p.car, "Coche de Prueba");
+  assert.equal(p.track, "Circuito de Prueba");
+  assert.equal(p.laps, 2); // la de boxes y la incompleta no cuentan
+  assert.ok(p.lapS > 40 && p.lapS < 80, `lapS ${p.lapS}`);
+  assert.ok(p.bestS <= p.lapS);
+  assert.equal(p.fuelPerLap, null);
+  assert.equal(p.iRating, null);
+});
+test("ibt: ficha de piloto rechaza archivos sin vueltas válidas", () => {
+  assert.throws(() => ibtDriverProfile(Buffer.alloc(400)));
+});

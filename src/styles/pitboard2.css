@@ -371,3 +371,21 @@
 .pb-planner__list li span{display:flex;gap:6px;flex-wrap:wrap}
 .pb-planner__cmp th:first-child{text-align:left}
 .pb-planner__cmp tfoot td{opacity:.8;font-size:12px}
+.pb-team{margin-top:14px;border-top:1px solid rgba(255,255,255,.1);padding-top:10px}
+.pb-team__head{background:none;border:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:4px 0}
+.pb-team__head small{opacity:.7;font-weight:400}
+.pb-team__body{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.pb-team__hint{opacity:.7;font-size:12px;margin:0}
+.pb-team__actions,.pb-team__mode{display:flex;gap:8px;flex-wrap:wrap}
+.pb-team__paste{display:flex;gap:8px;align-items:flex-start}
+.pb-team__paste textarea{flex:1;padding:6px 8px;border-radius:8px;background:#121a24;color:inherit;border:1px solid rgba(255,255,255,.14);font:inherit;resize:vertical}
+.pb-team__msg{margin:0;font-size:12px;color:#7dd3fc}
+.pb-team__tbl input{width:100%;min-width:56px;padding:3px 6px;border-radius:6px;background:#121a24;color:inherit;border:1px solid rgba(255,255,255,.14);font:inherit}
+.pb-team__tbl tr.is-missing td:first-child input{border-color:#f59e0b}
+.pb-team__mode .is-on{background:rgba(125,211,252,.2);border-color:#7dd3fc}
+.pb-team__sum{margin:0}
+.pb-team__per{margin:0;font-size:12px;opacity:.8}
+.pb-team__warn{margin:0;font-size:12px;color:#fbbf24}
+.pb-team button{background:#1b2634;color:inherit;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
+.pb-team button:disabled{opacity:.45;cursor:default}
+.pb-team .pb-team__head{background:none;border:0;padding:4px 0}

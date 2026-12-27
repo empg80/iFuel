@@ -3,6 +3,7 @@ import type { IfuelState } from "../../useIfuelWebSocket";
 import { planStints } from "../../utils/stintPlan";
 import { clockStr, lapStr } from "./fmt";
 import { parseHistory, carsOf, tracksOf, type HistoryEntry } from "../../utils/historyEntries";
+import { TeamPlannerCard } from "./TeamPlannerCard";
 import { parseSaved, addStrategy, duplicateStrategy, removeStrategy, summarize, toText, PLANNER_KEYS, type SavedStrategy, type PlannerValues } from "../../utils/savedStrategies";
 import { useFixedPlan, setFixedPlan, stepMultiple, type FixedPlan } from "../../utils/fixedPlan";
 
@@ -308,6 +309,17 @@ export const StintPlannerCard: React.FC<{ state: IfuelState | null }> = ({ state
           </table>
         </>
       )}
+      <TeamPlannerCard
+        base={val("durationMin") && val("tankL") ? {
+          durationMin: val("durationMin")!, tankL: val("tankL")!, pitLossS: val("pitLossS") ?? 0, driverChangeS: val("driverChangeS") ?? 0,
+          marginLaps: val("marginLaps") ?? 0, maxStintMin: val("maxDriveMin") ?? 0, maxTotalMin: val("maxTotalMin") ?? 0,
+        } : null}
+        car={entry?.car ?? ""} track={entry?.track ?? state?.trackName ?? ""}
+        me={(() => {
+          const row = state?.standings?.find((r) => String(r.carNumber) === String(state?.playerCarNumber));
+          return { name: row?.driverName ?? "", lapS: val("lapS"), fuelPerLap: val("fuelPerLap"), iRating: (row as { iRating?: number | null } | undefined)?.iRating ?? null };
+        })()}
+      />
     </div>
   );
 };
