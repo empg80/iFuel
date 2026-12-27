@@ -1,6 +1,6 @@
 // Motor de voz del ingeniero: Vosk (WASM, sin conexión) + micrófono. Escucha solo mientras se mantiene el botón.
-import type { KaldiRecognizer, Model } from "vosk-browser";
-import { captureWorkerDiag } from "./workerDiag.ts";
+import type { KaldiRecognizer, Model } from "vosk-browser"; // solo tipos: Vosk corre en voice-host.html (CSP propia)
+import { connectHostedVosk, type HostedVosk } from "./voskClient.ts";
 
 export type VoiceEngineOpts = {
   /** Descarga/prepara el modelo y devuelve el .tar.gz (lo hace el proceso principal). */
@@ -46,31 +46,9 @@ const CHUNK = 2048;
 const MODEL_TIMEOUT_MS = 180_000; // descomprimir y cargar el modelo puede tardar en un PC lento
 const MIC_TIMEOUT_MS = 20_000;
 
-type ModelCtor = new (url: string, logLevel?: number) => Model;
-type ModelEvents = { on: (ev: string, fn: (m: { result?: boolean }) => void) => void };
-
-// vosk-browser es CommonJS: según el empaquetado, Model llega como export con nombre o dentro de default.
-// Se usa Model en vez de createModel porque createModel ignora los errores del worker y la promesa no termina nunca.
-async function loadVosk(): Promise<DepsCreateModel> {
-  const mod = (await import("vosk-browser")) as unknown as { Model?: ModelCtor; default?: { Model?: ModelCtor } };
-  const M = mod.Model ?? mod.default?.Model;
-  if (!M) throw new Error("No se pudo cargar el motor de voz");
-  return (url, onCreated, onDiag) => new Promise<Model>((resolve, reject) => {
-    // nivel 0: pasos principales (descarga, extracción, creación del modelo) sin una línea por trozo
-    const restore = onDiag ? captureWorkerDiag(onDiag) : () => {};
-    let m: Model;
-    try { m = new M(url, 0); } finally { restore(); }
-    onCreated?.(m);
-    let settled = false;
-    const fail = (msg: string) => { if (settled) return; settled = true; try { m.terminate(); } catch { /* ya parado */ } reject(new Error(msg)); };
-    (m as unknown as ModelEvents).on("load", (e) => { if (e.result) { settled = true; resolve(m); } else fail("El reconocedor no pudo cargar el modelo de voz"); });
-    (m as unknown as ModelEvents).on("error", () => fail("El reconocedor falló al cargar el modelo de voz"));
-  });
-}
-type DepsCreateModel = VoiceDeps["createModel"];
 
 /**
- * Vosk guarda el modelo ya extraído en IndexedDB ("/vosk") con una ruta que depende de la URL del blob, que cambia en cada arranque:
+ * (Solo para tests o si no hay host) Vosk guarda el modelo ya extraído en IndexedDB ("/vosk") con una ruta que depende de la URL del blob, que cambia en cada arranque:
  * cada vez se vuelve a extraer y la copia anterior se queda (unos 60 MB por arranque, y se cargan todas al empezar).
  * Se borra antes de crear el modelo; si no se puede (otra ventana la usa), se sigue igualmente.
  */
@@ -100,6 +78,7 @@ function micMessage(err: unknown): string {
 export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDeps>): VoiceEngine {
   const mediaDevices = () => deps?.mediaDevices ?? navigator.mediaDevices;
   let model: Model | null = null;
+  let host: HostedVosk | null = null;
   let stream: MediaStream | null = null;
   let ctx: AudioContext | null = null;
   let node: ScriptProcessorNode | null = null;
@@ -138,14 +117,17 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
       const bytes = await opts.loadModelBytes();
       if (stopped) return;
       opts.onState({ phase: "loading", message: "modelo" });
-      await (deps?.clearCache ?? clearVoskCache)();
+      // Vosk (con 'unsafe-eval') corre aislado en voice-host.html; con deps de test se usa el modelo falso
+      if (!deps?.createModel) host = await connectHostedVosk();
+      if (stopped) { host?.dispose(); host = null; return; }
+      await (deps?.clearCache ?? (host ? host.clearCache : clearVoskCache))();
       const url = URL.createObjectURL(new Blob([bytes as BlobPart]));
       try {
-        const createModel = deps?.createModel ?? (await loadVosk());
+        const createModel = deps?.createModel ?? host!.createModel;
         model = await withTimeout(createModel(url, (m) => { created = m; }, diag), deps?.timeouts?.model ?? MODEL_TIMEOUT_MS,
           () => `El modelo de voz tardó demasiado en cargar${lastDiag ? ` (último paso: ${lastDiag.slice(0, 90)})` : ""}. Desactiva y vuelve a activar la voz.`, () => { try { created?.terminate(); } catch { /* ya parado */ } });
       } finally { URL.revokeObjectURL(url); }
-      if (stopped) { model?.terminate(); model = null; return; }
+      if (stopped) { model?.terminate(); model = null; host?.dispose(); host = null; return; }
       opts.onState({ phase: "loading", message: "micrófono" });
       stream = await withTimeout(openMic().catch((e) => { throw new Error(micMessage(e)); }), deps?.timeouts?.mic ?? MIC_TIMEOUT_MS,
         "No he podido abrir el micrófono (¿permiso de Windows o dispositivo ocupado?)");
@@ -168,6 +150,7 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
     } catch (err) {
       try { model?.terminate(); } catch { /* ya parado */ }
       model = null;
+      host?.dispose(); host = null;
       opts.onState({ phase: "error", message: err instanceof Error ? err.message : String(err) });
       throw err;
     }
@@ -207,6 +190,7 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
       stream?.getTracks().forEach((t) => t.stop());
       void ctx?.close().catch(() => {});
       model?.terminate();
+      host?.dispose(); host = null;
       model = null; node = null; ctx = null; stream = null;
     },
   };
