@@ -7,12 +7,13 @@ import { visualizer } from "rollup-plugin-visualizer";
 // para el hot reload). La UI solo habla con el servidor WS local de iFuel.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob:", // Vosk (voz del ingeniero) ejecuta WebAssembly en un worker
+  "worker-src blob:", // vosk-browser crea su worker desde un blob; sin esto el modelo se queda cargando para siempre
   "style-src 'self' 'unsafe-inline'", // React usa atributos style
   "img-src 'self' data:",
   "font-src 'self' data:",
   "media-src 'self'",
-  "connect-src ws://127.0.0.1:7071",
+  "connect-src ws://127.0.0.1:7071 blob:", // blob: = el worker lee el modelo desde un blob local
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",
