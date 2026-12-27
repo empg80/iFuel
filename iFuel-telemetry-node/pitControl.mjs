@@ -12,7 +12,7 @@ export const MAX_PIT_FUEL_LITERS = 400; // tope de cordura (el depósito real lo
 
 /**
  * @param {{triggerPitChange?:Function, triggerPitClearCommand?:Function, triggerPitCommand?:Function}|null} sdk
- * @param {{kind:"fuel", liters:number}|{kind:"tyres", on:boolean}|{kind:"windshield", on:boolean}|{kind:"clear"}} cmd
+ * @param {{kind:"fuel", liters:number}|{kind:"tyres", on:boolean}|{kind:"windshield", on:boolean}|{kind:"fastRepair", on:boolean}|{kind:"tyreSet", tyres:string[]}|{kind:"clear"}} cmd
  * @returns {{ok:boolean, reason?:string}}
  */
 export function sendPitCommand(sdk, cmd) {
@@ -32,6 +32,19 @@ export function sendPitCommand(sdk, cmd) {
         if (typeof cmd.on !== "boolean") return { ok: false, reason: "orden-invalida" };
         if (cmd.on) for (const t of [PIT.LF, PIT.RF, PIT.LR, PIT.RR]) sdk.triggerPitChange(t, 0); // 0 = presión actual
         else sdk.triggerPitClearCommand(PIT.ClearTires);
+        return { ok: true };
+      }
+      case "tyreSet": {
+        const map = { LF: PIT.LF, RF: PIT.RF, LR: PIT.LR, RR: PIT.RR };
+        if (!Array.isArray(cmd.tyres) || cmd.tyres.length === 0 || !cmd.tyres.every((t) => t in map)) return { ok: false, reason: "orden-invalida" };
+        sdk.triggerPitClearCommand(PIT.ClearTires); // solo esas ruedas: se borra lo anterior y se marcan las pedidas
+        for (const t of new Set(cmd.tyres)) sdk.triggerPitChange(map[t], 0);
+        return { ok: true };
+      }
+      case "fastRepair": {
+        if (typeof cmd.on !== "boolean") return { ok: false, reason: "orden-invalida" };
+        if (cmd.on) sdk.triggerPitCommand(PIT.FR);
+        else sdk.triggerPitClearCommand(PIT.ClearFR);
         return { ok: true };
       }
       case "windshield": {

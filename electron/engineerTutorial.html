@@ -96,8 +96,8 @@ function render(){
   } else {
     body.append(el("h1", "", "Qué puedes pedirle"));
     const g = el("div", "grid");
-    g.append(list(["«Última vuelta»", "«Mejor vuelta»", "«Cuánta gasolina»", "«Cuántas vueltas quedan»", "«En qué posición voy»", "«Cuánto me saca el de delante»", "«A cuánto está el de detrás»", "«Cómo van los neumáticos»", "«Necesito parar»", "«Cuántos incidentes llevo»", "«Ayuda»"]),
-             list(["«Añade seis litros»", "«Quita cinco litros»", "«Cuatro neumáticos»", "«Borra la parada»", "«Combustible para terminar»"]));
+    g.append(list(["«Última vuelta»", "«Mejor vuelta»", "«Cuánta gasolina»", "«Cuántas vueltas quedan»", "«En qué posición voy»", "«Cuánto me saca el de delante»", "«A cuánto está el de detrás»", "«Cómo van los neumáticos»", "«Necesito parar»", "«Cuándo entro a boxes»", "«Cuánto tiempo queda»", "«Quién va delante»", "«Cuánto me saca el líder»", "«Cuántos incidentes llevo»", "«Ayuda»"]),
+             list(["«Añade seis litros»", "«Quita cinco litros»", "«Cuatro neumáticos»", "«Pon veinte litros» (repostaje)", "«Hasta cuarenta litros» (total)", "«Llena el depósito»", "«Neumáticos delanteros / traseros»", "«Neumáticos izquierdos / derechos»", "«Parabrisas»", "«Reparación rápida»", "«Borra la parada»", "«Combustible para terminar»"]));
     body.append(g, el("p", "note", "Si no entiende la frase, no cambia nada en boxes. Puedes añadir tus propias frases y elegir micrófono en Ingeniero → Editar atajos y frases. Este tutorial se reabre desde Ingeniero → Tutorial del ingeniero."));
   }
   back.disabled = step === 0;

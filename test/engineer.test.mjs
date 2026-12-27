@@ -118,3 +118,43 @@ test("¿necesito parar?: gasolina para el final", () => {
 test("las consultas nuevas no mandan órdenes a boxes", () => {
   for (const id of ["gapAhead", "gapBehind", "tyreStatus", "needStop", "incidents"]) assert.equal(run(id, rich).order, undefined, id);
 });
+
+// ---- Fase 3: consultas y órdenes de boxes ----
+const st3 = { ...st, lap: 10, fuelPlan: { status: "window", windowStartLap: 14, windowEndLap: 18 }, relativeMyPosition: 3,
+  relativeAhead: { gapSeconds: 1.2, carNum: 12, driverName: "Ana Ruiz" }, relativeBehind: null,
+  standings: [{ position: 1, bestLapSeconds: 84.2 }, { position: 3, incidents: 2, gapToLeaderSeconds: 7.46 }] };
+
+test("cuándo entro a boxes: antes de la ventana, dentro, sin parada y crítico", () => {
+  assert.equal(run("pitWhen", st3).say, "La ventana de parada abre en la vuelta 14");
+  assert.equal(run("pitWhen", { ...st3, lap: 15 }).say, "Puedes parar ya, la ventana cierra en la vuelta 18");
+  assert.equal(run("pitWhen", { ...st3, fuelPlan: { status: "no-stop" } }).say, P.needStopNo);
+  assert.equal(run("pitWhen", { ...st3, fuelPlan: { status: "critical" } }).say, P.pitCritical);
+  assert.equal(run("pitWhen", { ...st3, fuelPlan: null }).say, P.noData);
+});
+test("tiempo restante, líder, hueco al líder y rivales", () => {
+  assert.equal(run("timeLeft", st3).say, "Quedan 1 hora");
+  assert.equal(run("timeLeft", { ...st3, sessionTimeRemain: 32767 * 100 }).say, P.noTime);
+  assert.equal(run("leaderBest", st3).say, "El líder ha hecho 1 minuto 24 con 2");
+  assert.equal(run("gapLeader", st3).say, "A 7 coma 5 segundos del líder");
+  assert.equal(run("gapLeader", { ...st3, relativeMyPosition: 1 }).say, "Vas líder");
+  assert.equal(run("whoAhead", st3).say, "Delante va el número 12, Ana Ruiz");
+  assert.equal(run("whoBehind", st3).say, P.noCarBehind);
+});
+test("pon N litros (repostaje), hasta N litros (total) y llenar", () => {
+  assert.deepEqual(run("fuelSetN", st3, { fuelStep: 20 }).order, { kind: "fuel", liters: 20 });
+  assert.deepEqual(run("fuelSetN", st3, { fuelStep: 50 }).order, { kind: "fuel", liters: 30 }, "no pasa del hueco del depósito (60 - 30)");
+  assert.deepEqual(run("fuelTo", st3, { fuelStep: 45 }).order, { kind: "fuel", liters: 15 });
+  assert.equal(run("fuelTo", st3, { fuelStep: 25 }).say, P.fuelNone, "ya tienes más");
+  const full = run("fuelFullTank", st3);
+  assert.deepEqual(full.order, { kind: "fuel", liters: 30 });
+  assert.equal(full.say, "Depósito lleno, 30 litros");
+});
+test("neumáticos por lado, parabrisas y reparación rápida (alternan)", () => {
+  assert.deepEqual(run("tyresFront", st3).order, { kind: "tyreSet", tyres: ["LF", "RF"] });
+  assert.deepEqual(run("tyresRear", st3).order, { kind: "tyreSet", tyres: ["LR", "RR"] });
+  assert.deepEqual(run("tyresLeft", st3).order, { kind: "tyreSet", tyres: ["LF", "LR"] });
+  assert.deepEqual(run("tyresRight", st3).order, { kind: "tyreSet", tyres: ["RF", "RR"] });
+  assert.deepEqual(run("windshield", st3).order, { kind: "windshield", on: true });
+  assert.deepEqual(run("windshield", { ...st3, pitService: { ...st3.pitService, windshield: true } }).order, { kind: "windshield", on: false });
+  assert.deepEqual(run("fastRepair", st3).order, { kind: "fastRepair", on: true });
+});

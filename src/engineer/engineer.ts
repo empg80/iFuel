@@ -5,12 +5,19 @@ export const ENGINEER_COMMANDS = [
   "lastLap", "bestLap", "fuel", "remaining", "position",
   "fuelPlus", "fuelMinus", "fuelBigPlus", "fuelBigMinus", "fuelFinish", "tyres", "clearStop",
   "gapAhead", "gapBehind", "tyreStatus", "needStop", "incidents",
+  // Fase 3: consultas
+  "pitWhen", "timeLeft", "leaderBest", "gapLeader", "whoAhead", "whoBehind",
+  // Fase 3: órdenes de boxes (solo por voz o botón; no tienen atajo de teclado)
+  "fuelSetN", "fuelTo", "fuelFullTank", "tyresFront", "tyresRear", "tyresLeft", "tyresRight", "windshield", "fastRepair",
 ] as const;
 export type EngineerCommandId = (typeof ENGINEER_COMMANDS)[number];
 
 export type PitOrder =
   | { kind: "fuel"; liters: number }
   | { kind: "tyres"; on: boolean }
+  | { kind: "tyreSet"; tyres: ("LF" | "RF" | "LR" | "RR")[] }
+  | { kind: "windshield"; on: boolean }
+  | { kind: "fastRepair"; on: boolean }
   | { kind: "clear" };
 
 type TyreInfo = { wear?: Record<string, (number | null)[]>; temp?: Record<string, (number | null)[]>; lapsAgo?: number | null };
@@ -27,11 +34,13 @@ export type EngineerState = {
   relativeMyPosition?: number | null;
   sessionLapsRemainEx?: number | null;
   sessionTimeRemain?: number | null;
-  relativeAhead?: { gapSeconds?: number | null } | null;
-  relativeBehind?: { gapSeconds?: number | null } | null;
+  relativeAhead?: { gapSeconds?: number | null; carNum?: number | string | null; driverName?: string | null } | null;
+  relativeBehind?: { gapSeconds?: number | null; carNum?: number | string | null; driverName?: string | null } | null;
+  lap?: number | null;
+  fuelPlan?: { status?: string; windowStartLap?: number | null; windowEndLap?: number | null } | null;
   carData?: { tyres?: TyreInfo | null } | null;
   /** solo la fila propia trae `incidents` (iRacing no da los de los demás) */
-  standings?: { incidents?: number | null }[] | null;
+  standings?: { incidents?: number | null; position?: number | null; bestLapSeconds?: number | null; gapToLeaderSeconds?: number | null }[] | null;
   pitService?: { fuelAdd: number; tyres: "all" | "some" | "none"; windshield: boolean; fastRepair: boolean } | null;
 } | null;
 
@@ -64,6 +73,23 @@ export const DEFAULT_ENGINEER_PHRASES: EngineerPhrases = {
   incidentsOne: "Llevas un incidente",
   incidentsNone: "Sin incidentes",
   noData: "Aún no tengo ese dato",
+  pitSoon: "La ventana de parada abre en la vuelta {vuelta}",
+  pitOpen: "Puedes parar ya, la ventana cierra en la vuelta {vuelta}",
+  pitCritical: "Entra ya a boxes, no llegas con la gasolina que tienes",
+  noTime: "Esta sesión no tiene límite de tiempo",
+  leaderBest: "El líder ha hecho {tiempo}",
+  gapLeader: "A {tiempo} segundos del líder",
+  youLead: "Vas líder",
+  whoAhead: "Delante va el número {numero}, {nombre}",
+  whoBehind: "Detrás viene el número {numero}, {nombre}",
+  tyresFront: "Neumáticos delanteros",
+  tyresRear: "Neumáticos traseros",
+  tyresLeft: "Neumáticos del lado izquierdo",
+  tyresRight: "Neumáticos del lado derecho",
+  windshieldOn: "Parabrisas",
+  windshieldOff: "Sin parabrisas",
+  fastRepairOn: "Reparación rápida",
+  fastRepairOff: "Sin reparación rápida",
   alertFuelLaps: "Gasolina para menos de {vueltas} vueltas",
   alertHalf: "Mitad de carrera",
   alertPosUp: "Subes a la posición {posicion}",
@@ -71,7 +97,7 @@ export const DEFAULT_ENGINEER_PHRASES: EngineerPhrases = {
   failed: "No he podido cambiar la parada",
   unknown: "No te he entendido",
   voiceLoading: "Aún estoy cargando la voz",
-  help: "Puedes pedirme la última vuelta, la mejor vuelta, la gasolina, la posición, la distancia al de delante o al de detrás, el estado de los neumáticos, si necesitas parar, tus incidentes, añadir o quitar litros, cuatro neumáticos o borrar la parada",
+  help: "Puedes pedirme la última vuelta, la mejor vuelta, la gasolina, la posición, la distancia al de delante o al de detrás, el estado de los neumáticos, si necesitas parar, cuándo entrar a boxes, tus incidentes, añadir o quitar litros, poner un repostaje, neumáticos delanteros o traseros, o borrar la parada",
 };
 
 export const fill = (tpl: string, vars: Record<string, string | number>) =>
@@ -173,6 +199,61 @@ export function runEngineerCommand(
       const mine = st.standings?.find((r) => num(r?.incidents))?.incidents;
       if (!num(mine)) return noData;
       return { say: mine === 0 ? t("incidentsNone") : mine === 1 ? t("incidentsOne") : t("incidents", { n: mine }) };
+    }
+    case "pitWhen": {
+      const fp = st.fuelPlan;
+      if (!fp || fp.status === "unknown" || fp.status == null) return noData;
+      if (fp.status === "no-stop") return { say: t("needStopNo") };
+      if (fp.status === "critical") return { say: t("pitCritical") };
+      const lap = num(st.lap) ? st.lap : null;
+      const start = num(fp.windowStartLap) ? fp.windowStartLap : null;
+      const end = num(fp.windowEndLap) ? fp.windowEndLap : null;
+      if (start != null && lap != null && lap < start) return { say: t("pitSoon", { vuelta: start }) };
+      if (end != null) return { say: t("pitOpen", { vuelta: end }) };
+      return noData;
+    }
+    case "timeLeft":
+      return num(st.sessionTimeRemain) && st.sessionTimeRemain > 0 && st.sessionTimeRemain < 1e6
+        ? { say: t("remainingTime", { tiempo: speakDuration(st.sessionTimeRemain) }) }
+        : { say: t("noTime") };
+    case "leaderBest": {
+      const l = st.standings?.find((r) => r?.position === 1)?.bestLapSeconds;
+      return num(l) && l > 0 ? { say: t("leaderBest", { tiempo: speakLapTime(l) }) } : noData;
+    }
+    case "gapLeader": {
+      if (st.relativeMyPosition === 1) return { say: t("youLead") };
+      const me = st.standings?.find((r) => num(r?.incidents));
+      return num(me?.gapToLeaderSeconds) && me.gapToLeaderSeconds > 0 ? { say: t("gapLeader", { tiempo: dec1(me.gapToLeaderSeconds) }) } : noData;
+    }
+    case "whoAhead":
+    case "whoBehind": {
+      const ahead = id === "whoAhead";
+      const c = ahead ? st.relativeAhead : st.relativeBehind;
+      if (!c || c.carNum == null) return { say: t(ahead ? "noCarAhead" : "noCarBehind") };
+      return { say: t(id, { numero: c.carNum, nombre: (c.driverName ?? "").trim() || "sin nombre" }) };
+    }
+    case "fuelSetN":
+      return setFuel(st, opts.fuelStep, "fuelSet", t);
+    case "fuelTo": {
+      if (!num(st.fuel)) return noData;
+      return setFuel(st, Math.ceil(opts.fuelStep - st.fuel), Math.ceil(opts.fuelStep - st.fuel) <= 0 ? "fuelNone" : "fuelSet", t);
+    }
+    case "fuelFullTank": {
+      const room = tankRoom(st);
+      if (room == null) return noData;
+      return { say: t("fuelFull", { litros: room }), planned: { liters: room }, order: { kind: "fuel", liters: room } };
+    }
+    case "tyresFront": return { say: t("tyresFront"), order: { kind: "tyreSet", tyres: ["LF", "RF"] } };
+    case "tyresRear": return { say: t("tyresRear"), order: { kind: "tyreSet", tyres: ["LR", "RR"] } };
+    case "tyresLeft": return { say: t("tyresLeft"), order: { kind: "tyreSet", tyres: ["LF", "LR"] } };
+    case "tyresRight": return { say: t("tyresRight"), order: { kind: "tyreSet", tyres: ["RF", "RR"] } };
+    case "windshield": {
+      const on = !st.pitService?.windshield;
+      return { say: t(on ? "windshieldOn" : "windshieldOff"), order: { kind: "windshield", on } };
+    }
+    case "fastRepair": {
+      const on = !st.pitService?.fastRepair;
+      return { say: t(on ? "fastRepairOn" : "fastRepairOff"), order: { kind: "fastRepair", on } };
     }
     case "tyres": {
       const on = st.pitService?.tyres !== "all";

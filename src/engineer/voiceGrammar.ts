@@ -20,7 +20,7 @@ export function spanishNumber(n: number): string {
 
 export const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9[\] ]+/g, " ").replace(/\s+/g, " ").trim();
 
-const FIXED: Record<Exclude<VoiceCommandId, "fuelPlus" | "fuelMinus">, string[]> = {
+const FIXED: Record<Exclude<VoiceCommandId, "fuelPlus" | "fuelMinus" | "fuelSetN" | "fuelTo">, string[]> = {
   lastLap: ["última vuelta", "tiempo de la última vuelta", "cuánto hice en la última vuelta", "dime la última vuelta"],
   bestLap: ["mejor vuelta", "tiempo de mi mejor vuelta", "dime la mejor vuelta"],
   fuel: ["gasolina", "cuánta gasolina", "cuánta gasolina queda", "combustible", "cuánto combustible", "cuánto combustible queda"],
@@ -35,6 +35,19 @@ const FIXED: Record<Exclude<VoiceCommandId, "fuelPlus" | "fuelMinus">, string[]>
   gapBehind: ["distancia al de detrás", "a cuánto está el de detrás", "cuánta ventaja tengo", "diferencia con el de detrás"],
   tyreStatus: ["cómo van los neumáticos", "estado de los neumáticos", "desgaste de los neumáticos", "cómo están las ruedas"],
   needStop: ["necesito parar", "tengo que parar", "hace falta parar", "debo parar a repostar"],
+  pitWhen: ["cuándo entro a boxes", "cuándo paro", "cuándo es la parada", "cuándo debo parar"],
+  timeLeft: ["cuánto tiempo queda", "tiempo restante"],
+  leaderBest: ["mejor vuelta del líder", "qué hace el líder"],
+  gapLeader: ["cuánto me saca el líder", "a cuánto estoy del líder", "distancia al líder"],
+  whoAhead: ["quién va delante", "quién tengo delante"],
+  whoBehind: ["quién va detrás", "quién tengo detrás"],
+  fuelFullTank: ["llena el depósito", "llénalo", "gasolina al máximo", "depósito lleno"],
+  tyresFront: ["neumáticos delanteros", "cambia los delanteros", "solo delanteros"],
+  tyresRear: ["neumáticos traseros", "cambia los traseros", "solo traseros"],
+  tyresLeft: ["neumáticos izquierdos", "lado izquierdo"],
+  tyresRight: ["neumáticos derechos", "lado derecho"],
+  windshield: ["parabrisas", "limpia el parabrisas"],
+  fastRepair: ["reparación rápida", "repara el coche"],
   incidents: ["cuántos incidentes llevo", "incidentes", "cuántos incidentes tengo"],
   help: ["ayuda", "qué puedo pedirte", "qué comandos hay"],
 };
@@ -43,6 +56,8 @@ delete (FIXED as Record<string, unknown>).fuelBigPlus;
 delete (FIXED as Record<string, unknown>).fuelBigMinus;
 
 const ADD = ["añade {n} litros", "añade {n} litro", "suma {n} litros", "pon {n} litros más", "{n} litros más", "ponme {n} litros más"];
+const SET = ["pon {n} litros", "repostaje de {n} litros", "reposta {n} litros"]; // repostaje de N litros
+const TO = ["hasta {n} litros", "llena hasta {n} litros"]; // el depósito a N litros en total
 const SUB = ["quita {n} litros", "quita {n} litro", "resta {n} litros", "pon {n} litros menos", "{n} litros menos", "ponme {n} litros menos"];
 
 // Entradas con la ortografía original (con acentos: es la que tiene el vocabulario del modelo) indexadas por su forma normalizada.
@@ -55,6 +70,8 @@ function table(extra: ExtraPhrases = {}): Map<string, Entry> {
     for (const w of n === 1 ? ["uno", "un"] : [spanishNumber(n)]) {
       for (const t of ADD) put(t.replace("{n}", w), { id: "fuelPlus", amount: n });
       for (const t of SUB) put(t.replace("{n}", w), { id: "fuelMinus", amount: n });
+      for (const t of SET) put(t.replace("{n}", w), { id: "fuelSetN", amount: n });
+      for (const t of TO) put(t.replace("{n}", w), { id: "fuelTo", amount: n });
     }
   }
   for (const [id, list] of Object.entries(extra)) for (const p of list ?? []) put(p, { id: id as VoiceCommandId });

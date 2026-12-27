@@ -32,6 +32,8 @@ CHUNKS = [
     "puedes pedirme la última vuelta", "la mejor vuelta", "la gasolina", "la posición", "la distancia al de delante o al de detrás", "el estado de los neumáticos", "si necesitas parar", "tus incidentes", "añadir o quitar litros", "cuatro neumáticos o borrar la parada",
     # Ingeniero (fase 3: avisos automáticos)
     "gasolina para menos de", "mitad de carrera", "subes a la posición", "bajas a la posición",
+    # Ingeniero (fase 3: consultas y órdenes de boxes)
+    "la ventana de parada abre en la vuelta", "puedes parar ya la ventana cierra en la vuelta", "entra ya a boxes no llegas con la gasolina que tienes", "esta sesión no tiene límite de tiempo", "el líder ha hecho", "segundos del líder", "vas líder", "delante va el número", "detrás viene el número", "neumáticos delanteros", "neumáticos traseros", "neumáticos del lado izquierdo", "neumáticos del lado derecho", "parabrisas", "sin parabrisas", "reparación rápida", "sin reparación rápida", "cuándo entrar a boxes", "poner un repostaje", "neumáticos delanteros o traseros", "o borrar la parada",
 ]
 # Nombre de clase (normalizado: mayúsculas, sin espacios) -> cómo se pronuncia
 CLASSES = {

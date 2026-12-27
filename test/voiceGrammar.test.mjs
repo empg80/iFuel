@@ -66,3 +66,14 @@ test("«neumáticos» y «añade neumáticos» (lo que dijo Kike en la prueba) s
   const { parseUtterance } = await import("../src/engineer/voiceGrammar.ts");
   for (const t of ["neumáticos", "añade neumáticos", "pon neumáticos"]) assert.equal(parseUtterance(t)?.id, "tyres", t);
 });
+
+test("fase 3: consultas y órdenes de boxes por voz", async () => {
+  const { parseUtterance } = await import("../src/engineer/voiceGrammar.ts");
+  assert.equal(parseUtterance("cuándo entro a boxes")?.id, "pitWhen");
+  assert.equal(parseUtterance("quién va detrás")?.id, "whoBehind");
+  assert.deepEqual(parseUtterance("pon veinte litros"), { id: "fuelSetN", amount: 20 });
+  assert.deepEqual(parseUtterance("hasta cuarenta y cinco litros"), { id: "fuelTo", amount: 45 });
+  assert.deepEqual(parseUtterance("pon diez litros más"), { id: "fuelPlus", amount: 10 }, "«más» sigue siendo sumar");
+  assert.equal(parseUtterance("neumáticos traseros")?.id, "tyresRear");
+  assert.equal(parseUtterance("reparación rápida")?.id, "fastRepair");
+});

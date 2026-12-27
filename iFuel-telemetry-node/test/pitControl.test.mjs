@@ -49,3 +49,14 @@ test("pitServiceFrom interpreta PitSvFlags y PitSvFuel", () => {
   assert.deepEqual(pitServiceFrom(12, PIT_FLAGS.LF), { fuelAdd: 0, tyres: "some", windshield: false, fastRepair: false });
   assert.deepEqual(pitServiceFrom(null, undefined), { fuelAdd: 0, tyres: "none", windshield: false, fastRepair: false });
 });
+
+test("neumáticos por lado: borra y marca solo esos; reparación rápida", () => {
+  const sdk = fakeSdk();
+  assert.deepEqual(sendPitCommand(sdk, { kind: "tyreSet", tyres: ["LF", "RF"] }), { ok: true });
+  assert.deepEqual(sdk.calls, [["clear", PIT.ClearTires], ["change", PIT.LF, 0], ["change", PIT.RF, 0]]);
+  for (const tyres of [[], ["XX"], "LF", null]) assert.equal(sendPitCommand(sdk, { kind: "tyreSet", tyres }).ok, false);
+  const s2 = fakeSdk();
+  sendPitCommand(s2, { kind: "fastRepair", on: true });
+  sendPitCommand(s2, { kind: "fastRepair", on: false });
+  assert.deepEqual(s2.calls, [["cmd", PIT.FR], ["clear", PIT.ClearFR]]);
+});
