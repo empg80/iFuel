@@ -55,3 +55,15 @@ test("historial: escritura atómica y un archivo dañado se aparta en vez de per
   assert.equal(fs.existsSync(`${file}.tmp`), false, "no queda el temporal");
   assert.equal(JSON.parse(fs.readFileSync(file, "utf8"))["a|b"].pitLoss.loss, 20);
 });
+
+test("meta (nombres y depósito) y ritmo medio de vueltas limpias", () => {
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "th-")), "h.json");
+  const h = createTrackHistory(f);
+  h.recordMeta("monza|bmw", { track: "Monza", car: "BMW M8 GTE", tank: 90.04 });
+  h.recordMeta("monza|bmw", { track: 5, car: null, tank: -3 }); // basura: no pisa nada
+  for (const t of [110, 112, 111]) h.recordLap("monza|bmw", "race", t);
+  h.save();
+  const e = createTrackHistory(f).get("monza|bmw");
+  assert.deepEqual([e.track, e.car, e.tank, e.avgN.race], ["Monza", "BMW M8 GTE", 90, 3]);
+  assert.ok(e.avg.race > 110 && e.avg.race < 112);
+});

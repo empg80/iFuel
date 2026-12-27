@@ -810,6 +810,10 @@ ipcMain.handle("joydiag:get", (event) => {
 });
 
 // Las órdenes de boxes solo entran por IPC desde la propia app (el WebSocket también lo usan páginas OBS)
+// Historial por circuito y coche (lo escribe el servidor de telemetría en userData): el planificador lo usa sin iRacing
+handleTrusted("history:list", () => {
+  try { return JSON.parse(fs.readFileSync(path.join(app.getPath("userData"), "trackHistory.json"), "utf8")) ?? {}; } catch { return {}; }
+});
 handleTrusted("engineer:pit-command", (_e, cmd) => telemetryHandle?.pitCommand?.(cmd) ?? { ok: false, reason: "sin-servidor" });
 
 let overlayState = loadOverlayState() || { ...DEFAULT_OVERLAY_STATE };

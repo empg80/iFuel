@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import type { IfuelState } from "../../useIfuelWebSocket";
 import { planStints } from "../../utils/stintPlan";
 import { clockStr, lapStr } from "./fmt";
+import { parseHistory, carsOf, tracksOf, type HistoryEntry } from "../../utils/historyEntries";
 import { useFixedPlan, setFixedPlan, stepMultiple, type FixedPlan } from "../../utils/fixedPlan";
 
 type Key = "durationMin" | "tankL" | "lapS" | "fuelPerLap" | "pitLossS" | "marginLaps" | "drivers" | "driverChangeS" | "maxDriveMin" | "maxTotalMin" | "yellowPct";
@@ -23,10 +24,38 @@ const load = (): Partial<Record<Key, number>> => {
   try { return JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {}; } catch { return {}; }
 };
 
+const SRC_KEY = "ifuel-planner-source";
+const readSrc = (): { car: string; track: string } | null => {
+  try { const v = JSON.parse(localStorage.getItem(SRC_KEY) ?? "null"); return v && typeof v.car === "string" && typeof v.track === "string" ? v : null; } catch { return null; }
+};
+
 /** Planificador de stints: valores automáticos desde la telemetría; los que toques se recuerdan. */
 export const StintPlannerCard: React.FC<{ state: IfuelState | null }> = ({ state }) => {
   const [ov, setOv] = useState<Partial<Record<Key, number>>>(load);
   const fixed = useFixedPlan();
+  // Datos guardados por coche y circuito (trackHistory.json): permiten planificar sin iRacing o para otra combinación
+  const [hist, setHist] = useState<HistoryEntry[]>([]);
+  const [src, setSrcState] = useState<{ car: string; track: string } | null>(readSrc);
+  const liveKey = state?.trackName ?? null;
+  useEffect(() => {
+    let off = false;
+    void Promise.resolve(window.ifuelOverlay?.historyList?.()).then((raw) => { if (!off) setHist(parseHistory(raw)); }).catch(() => {});
+    return () => { off = true; };
+  }, [state?.sessionKey]);
+  const cars = carsOf(hist);
+  // Sin sesión en vivo y sin elección guardada: se parte de lo más reciente
+  const effSrc = src ?? (!liveKey && hist.length ? { car: hist[0].carKey, track: hist[0].key } : null);
+  const entry = effSrc ? hist.find((e) => e.key === effSrc.track && e.carKey === effSrc.car) ?? null : null;
+  const setSrc = (next: { car: string; track: string } | null) => {
+    setSrcState(next);
+    try { if (next) localStorage.setItem(SRC_KEY, JSON.stringify(next)); else localStorage.removeItem(SRC_KEY); } catch { /* en memoria */ }
+    // los valores tocados a mano eran de la combinación anterior
+    setOv((cur) => {
+      const n = { ...cur }; for (const k of ["tankL", "lapS", "fuelPerLap", "pitLossS"] as Key[]) delete n[k];
+      try { localStorage.setItem(KEY, JSON.stringify(n)); } catch { /* en memoria */ }
+      return n;
+    });
+  };
   // La duración manual es de una sesión: al cambiar de sesión vuelve a automático (antes un 41 tocado una vez se quedaba para siempre)
   const sessionKey = state?.sessionKey ?? null;
   useEffect(() => {
@@ -50,7 +79,7 @@ export const StintPlannerCard: React.FC<{ state: IfuelState | null }> = ({ state
   // Duración de la carrera = tiempo total de la sesión (45 min), no lo que queda ahora (en la salida marcaba 41 y bajaba)
   const durationAuto = total != null && total > 600 && total < 90000 ? Math.round(total / 60)
     : t != null && t > 600 && t < 90000 ? Math.round(t / 60) : 180;
-  const auto: Record<Key, number | null> = {
+  const live: Record<Key, number | null> = {
     durationMin: durationAuto,
     tankL: state?.fuelCapacity ?? state?.fuelMax ?? 60,
     lapS: state?.lapTime ?? (state?.myBestLapTime ? state.myBestLapTime * 1.01 : null),
@@ -59,6 +88,10 @@ export const StintPlannerCard: React.FC<{ state: IfuelState | null }> = ({ state
     marginLaps: 1,
     drivers: 1, driverChangeS: 30, maxDriveMin: 0, maxTotalMin: 0, yellowPct: 0,
   };
+  // con una combinación guardada elegida, sus datos mandan sobre la sesión en vivo (y los que falten caen al valor en vivo)
+  const auto: Record<Key, number | null> = entry
+    ? { ...live, tankL: entry.tankL ?? live.tankL, lapS: entry.lapS ?? live.lapS, fuelPerLap: entry.fuelPerLap ?? live.fuelPerLap, pitLossS: entry.pitLossS ?? live.pitLossS }
+    : live;
   const val = (k: Key) => ov[k] ?? auto[k];
   const set = (k: Key, v: number | null) => {
     const next = { ...ov };
@@ -94,6 +127,26 @@ export const StintPlannerCard: React.FC<{ state: IfuelState | null }> = ({ state
 
   return (
     <div className="pb-panel pb-planner">
+      {hist.length > 0 && (
+        <div className="pb-planner__src">
+          <label>
+            <span className="pb-lbl">Coche</span>
+            <select value={effSrc?.car ?? ""} onChange={(e) => { const c = e.target.value; if (!c) return setSrc(null); const t = tracksOf(hist, c)[0]; if (t) setSrc({ car: c, track: t.key }); }}>
+              {liveKey && <option value="">Sesión en vivo</option>}
+              {cars.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
+            </select>
+          </label>
+          {effSrc && (
+            <label>
+              <span className="pb-lbl">Circuito</span>
+              <select value={effSrc.track} onChange={(e) => setSrc({ car: effSrc.car, track: e.target.value })}>
+                {tracksOf(hist, effSrc.car).map((e) => <option key={e.key} value={e.key}>{e.track}</option>)}
+              </select>
+            </label>
+          )}
+          {entry && <small className="pb-planner__srcinfo">Datos guardados{entry.laps ? ` · ${entry.laps} vueltas medidas` : " · ritmo estimado de tu mejor vuelta"}</small>}
+        </div>
+      )}
       <div className="pb-planner__fields">
         {FIELDS.map((f) => {
           const v = val(f.k);

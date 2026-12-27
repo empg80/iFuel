@@ -358,3 +358,7 @@
 /* Licencia + iRating del rival en las tarjetas del layout libre */
 .bc__lic, .bc-ot__lic { flex: 0 0 auto; font-size: 11px; }
 .bc-wrap { width: 380px; }
+.pb-planner__src{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:10px}
+.pb-planner__src label{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pb-planner__src select{min-width:180px;max-width:320px;padding:6px 8px;border-radius:8px;background:#121a24;color:inherit;border:1px solid rgba(255,255,255,.14);font:inherit}
+.pb-planner__srcinfo{opacity:.7;font-size:12px;padding-bottom:8px}

@@ -1181,6 +1181,11 @@ standings.sort((a, b) => a.position - b.position);
       else if (lapCompleted > histLapSeen) {
         histLapSeen = lapCompleted;
         if (!histLapHadPit && lastLapTime > 0) {
+          history.recordMeta(histKey, {
+            track: weekend.TrackDisplayName ?? weekend.TrackName,
+            car: drivers.find((d) => d.CarIdx === driverIdx)?.CarScreenName,
+            tank: fuelMax,
+          });
           history.recordLap(histKey, histKind, lastLapTime);
           if (fuelModel.lapsMeasured >= 3 && measuredFuelPerLap != null) history.recordFuel(histKey, measuredFuelPerLap);
           history.save();

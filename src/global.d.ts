@@ -76,6 +76,7 @@ declare global {
     getEngineerConfig?(): Promise<{ phrases: Record<string, string>; fuelStep: number; fuelBigStep: number; pttBindings?: { guid: string; name: string; button: number }[]; micName?: string; voicePhrases?: Record<string, string[]> }>;
     pitCommand?(cmd: unknown): Promise<{ ok: boolean; reason?: string }>;
     onEngineerCommand?(callback: (id: string) => void): () => void;
+    historyList?(): Promise<Record<string, unknown>>;
     reportEngineer?(p: { diag?: string; voice?: { phase: string; pct?: number; message?: string }; heard?: { text: string; command: string | null }; mics?: { active: string; list: string[] }; micLevel?: number }): Promise<void>;
     voiceEnsureModel?(): Promise<Uint8Array>;
     getVoiceStatus?(): Promise<VoiceStatus>;

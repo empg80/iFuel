@@ -3,6 +3,7 @@
 import fs from "node:fs";
 
 const FUEL_ALPHA = 0.3;
+const AVG_ALPHA = 0.2; // media móvil del ritmo de vueltas limpias
 const MAX_ENTRIES = 300;
 
 export const sessionKind = (type) => (/race/i.test(type ?? "") ? "race" : /qual/i.test(type ?? "") ? "quali" : "practice");
@@ -30,12 +31,32 @@ export function createTrackHistory(file) {
       const e = entry(key);
       const prev = e.best[kind];
       e.updated = Date.now();
+      // ritmo medio (vueltas sin parada): sirve de ritmo de carrera cuando se planifica sin iRacing
+      e.avg ??= {};
+      e.avg[kind] = e.avg[kind] == null ? lapTime : e.avg[kind] * (1 - AVG_ALPHA) + lapTime * AVG_ALPHA;
+      e.avgN ??= {};
+      e.avgN[kind] = (e.avgN[kind] ?? 0) + 1;
+      dirty = true;
       if (prev == null || lapTime < prev) {
         e.best[kind] = lapTime;
         dirty = true;
         return true;
       }
       return false;
+    },
+    /** Nombres visibles y capacidad del depósito: permiten elegir coche y circuito en el planificador sin iRacing. */
+    recordMeta(key, { track, car, tank } = {}) {
+      if (!key) return;
+      const e = entry(key);
+      const t = typeof track === "string" ? track.slice(0, 80) : null;
+      const c = typeof car === "string" ? car.slice(0, 80) : null;
+      const k = Number.isFinite(tank) && tank > 1 && tank < 1000 ? +tank.toFixed(1) : null;
+      if ((t && e.track !== t) || (c && e.car !== c) || (k && e.tank !== k)) {
+        if (t) e.track = t;
+        if (c) e.car = c;
+        if (k) e.tank = k;
+        dirty = true;
+      }
     },
     recordFuel(key, perLap) {
       if (!key || !(perLap > 0.05) || !(perLap < 50)) return;
