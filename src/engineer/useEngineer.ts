@@ -44,6 +44,7 @@ export function useEngineer(state: IfuelState | null) {
     });
     const eng = createVoiceEngine({
       loadModelBytes: () => api.voiceEnsureModel!(),
+      onDiag: (line) => { void api.reportEngineer?.({ diag: line }); },
       getGrammar: () => buildGrammar(cfgRef.current.voicePhrases),
       getMicName: () => cfgRef.current.micName,
       onState: (s) => { if (!cancelled) setVoiceUi({ phase: s.phase, message: s.message }); },

@@ -135,3 +135,18 @@ test("si el modelo falla con un mensaje propio, se muestra", async () => {
   await assert.rejects(eng.start(), /boom/);
   assert.equal(log.msgs.at(-1), "boom");
 });
+
+test("el error por tiempo agotado incluye el último paso que contó el worker", async () => {
+  const diag = [];
+  const states = [];
+  const eng = createVoiceEngine({
+    loadModelBytes: async () => new Uint8Array([1]), getGrammar: () => [], getMicName: () => "",
+    onDiag: (l) => diag.push(l), onState: (s) => states.push(s),
+  }, {
+    clearCache: async () => {}, timeouts: { model: 40, mic: 30 },
+    createModel: (_url, _onCreated, onDiag) => { onDiag("log: Syncing filesystem"); return new Promise(() => {}); }, // se queda colgado tras ese paso
+  });
+  await assert.rejects(eng.start(), /tardó demasiado/);
+  assert.deepEqual(diag, ["log: Syncing filesystem"], "los mensajes del worker llegan a onDiag");
+  assert.match(states.at(-1).message, /último paso: log: Syncing filesystem/);
+});

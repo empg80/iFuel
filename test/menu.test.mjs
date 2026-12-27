@@ -259,3 +259,17 @@ test("la fase de la voz queda en el log (sirve para diagnosticar desde el inform
   } finally { console.log = orig; }
   assert.deepEqual(lines.filter((l) => /voz del ingeniero/.test(l)), ["[iFuel] voz del ingeniero: loading · modelo", "[iFuel] voz del ingeniero: error · No encuentro el micrófono"]);
 });
+
+test("los mensajes del worker de Vosk van al log con tope por sesión", async () => {
+  const c = await loadMenus("1");
+  const lines = [];
+  const orig = console.log; console.log = (...a) => { lines.push(a.join(" ")); };
+  try {
+    const app = { senderFrame: { url: "file:///x/dist/index.html" }, sender: {} };
+    await c.handlers["engineer:report"](app, { diag: "log: Creating model" });
+    for (let i = 0; i < 300; i++) await c.handlers["engineer:report"](app, { diag: "x" + i });
+  } finally { console.log = orig; }
+  const w = lines.filter((l) => l.startsWith("[iFuel] voz/worker: "));
+  assert.equal(w[0], "[iFuel] voz/worker: log: Creating model");
+  assert.equal(w.length, 200, "tope de 200 líneas por sesión");
+});

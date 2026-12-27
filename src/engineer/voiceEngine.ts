@@ -1,5 +1,6 @@
 // Motor de voz del ingeniero: Vosk (WASM, sin conexión) + micrófono. Escucha solo mientras se mantiene el botón.
 import type { KaldiRecognizer, Model } from "vosk-browser";
+import { captureWorkerDiag } from "./workerDiag.ts";
 
 export type VoiceEngineOpts = {
   /** Descarga/prepara el modelo y devuelve el .tar.gz (lo hace el proceso principal). */
@@ -8,13 +9,15 @@ export type VoiceEngineOpts = {
   getGrammar: () => string[];
   /** Nombre (o parte) del micrófono; "" = el predeterminado. */
   getMicName: () => string;
+  /** Mensajes internos del worker de Vosk (para el log: ahí se ve en qué paso se queda si se cuelga). */
+  onDiag?: (line: string) => void;
   onState: (s: { phase: "downloading" | "loading" | "ready" | "error"; message?: string }) => void;
 };
 
 /** Dependencias del navegador, sustituibles en los tests. */
 export type VoiceDeps = {
   /** `onCreated` entrega el modelo en cuanto existe, para poder pararlo si la carga se agota. */
-  createModel: (url: string, onCreated?: (m: Model) => void) => Promise<Model>;
+  createModel: (url: string, onCreated?: (m: Model) => void, onDiag?: (line: string) => void) => Promise<Model>;
   /** Borra la caché que Vosk deja en IndexedDB (ver clearVoskCache). */
   clearCache: () => Promise<void>;
   timeouts: { model: number; mic: number };
@@ -48,8 +51,11 @@ async function loadVosk(): Promise<DepsCreateModel> {
   const mod = (await import("vosk-browser")) as unknown as { Model?: ModelCtor; default?: { Model?: ModelCtor } };
   const M = mod.Model ?? mod.default?.Model;
   if (!M) throw new Error("No se pudo cargar el motor de voz");
-  return (url, onCreated) => new Promise<Model>((resolve, reject) => {
-    const m = new M(url, -1);
+  return (url, onCreated, onDiag) => new Promise<Model>((resolve, reject) => {
+    // nivel 0: pasos principales (descarga, extracción, creación del modelo) sin una línea por trozo
+    const restore = onDiag ? captureWorkerDiag(onDiag) : () => {};
+    let m: Model;
+    try { m = new M(url, 0); } finally { restore(); }
     onCreated?.(m);
     let settled = false;
     const fail = (msg: string) => { if (settled) return; settled = true; try { m.terminate(); } catch { /* ya parado */ } reject(new Error(msg)); };
@@ -73,9 +79,9 @@ export function clearVoskCache(): Promise<void> {
   });
 }
 
-function withTimeout<T>(p: Promise<T>, ms: number, message: string, onTimeout?: () => void): Promise<T> {
+function withTimeout<T>(p: Promise<T>, ms: number, message: string | (() => string), onTimeout?: () => void): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const t = setTimeout(() => { onTimeout?.(); reject(new Error(message)); }, ms);
+    const t = setTimeout(() => { onTimeout?.(); reject(new Error(typeof message === "function" ? message() : message)); }, ms);
     p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
   });
 }
@@ -117,6 +123,8 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
 
   async function doStart() {
     let created: Model | null = null;
+    let lastDiag = "";
+    const diag = (line: string) => { lastDiag = line; opts.onDiag?.(line); };
     try {
       opts.onState({ phase: "downloading" });
       const bytes = await opts.loadModelBytes();
@@ -126,8 +134,8 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
       const url = URL.createObjectURL(new Blob([bytes as BlobPart]));
       try {
         const createModel = deps?.createModel ?? (await loadVosk());
-        model = await withTimeout(createModel(url, (m) => { created = m; }), deps?.timeouts?.model ?? MODEL_TIMEOUT_MS,
-          "El modelo de voz tardó demasiado en cargar. Desactiva y vuelve a activar la voz.", () => { try { created?.terminate(); } catch { /* ya parado */ } });
+        model = await withTimeout(createModel(url, (m) => { created = m; }, diag), deps?.timeouts?.model ?? MODEL_TIMEOUT_MS,
+          () => `El modelo de voz tardó demasiado en cargar${lastDiag ? ` (último paso: ${lastDiag.slice(0, 90)})` : ""}. Desactiva y vuelve a activar la voz.`, () => { try { created?.terminate(); } catch { /* ya parado */ } });
       } finally { URL.revokeObjectURL(url); }
       if (stopped) { model?.terminate(); model = null; return; }
       opts.onState({ phase: "loading", message: "micrófono" });

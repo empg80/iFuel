@@ -581,9 +581,14 @@ function markTutorialSeen() {
 }
 // Lo que el renderer cuenta al tutorial (estado de la voz y la última frase entendida). Solo desde la app.
 let engineerLive = { voicePhase: "off", voicePct: null, voiceMessage: "", heard: null, held: false };
+let voiceDiagCount = 0;
 const VOICE_PHASES = ["off", "downloading", "loading", "ready", "error"];
 handleTrusted("engineer:report", (_e, p) => {
   if (typeof p !== "object" || p === null) return;
+  if (typeof p.diag === "string" && voiceDiagCount < 200) { // mensajes internos del worker de Vosk; tope por sesión para no llenar el log
+    voiceDiagCount++;
+    console.log(`[iFuel] voz/worker: ${p.diag.slice(0, 300)}`);
+  }
   if (p.voice && VOICE_PHASES.includes(p.voice.phase)) {
     // queda en el log del informe beta: los errores del renderer no se recogen en ningún otro sitio
     if (engineerLive.voicePhase !== p.voice.phase || (typeof p.voice.message === "string" && p.voice.message !== engineerLive.voiceMessage)) {
