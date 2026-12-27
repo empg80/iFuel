@@ -580,7 +580,7 @@ function markTutorialSeen() {
   try { fs.writeFileSync(engineerConfigPath, JSON.stringify(user, null, 2), "utf8"); } catch (err) { console.warn("[iFuel] no se pudo guardar tutorialDone:", err.message); }
 }
 // Lo que el renderer cuenta al tutorial (estado de la voz y la última frase entendida). Solo desde la app.
-let engineerLive = { voicePhase: "off", voicePct: null, voiceMessage: "", heard: null, held: false };
+let engineerLive = { voicePhase: "off", voicePct: null, voiceMessage: "", heard: null, held: false, mics: [], micActive: "", micLevel: 0, micLevelAt: 0 };
 let voiceDiagCount = 0;
 const VOICE_PHASES = ["off", "downloading", "loading", "ready", "error"];
 handleTrusted("engineer:report", (_e, p) => {
@@ -597,6 +597,18 @@ handleTrusted("engineer:report", (_e, p) => {
     engineerLive.voicePhase = p.voice.phase;
     engineerLive.voicePct = typeof p.voice.pct === "number" ? Math.max(0, Math.min(100, Math.round(p.voice.pct))) : null;
     engineerLive.voiceMessage = typeof p.voice.message === "string" ? p.voice.message.slice(0, 160) : "";
+  }
+  if (p.mics && Array.isArray(p.mics.list)) {
+    const list = p.mics.list.filter((x) => typeof x === "string" && x && x.length < 120).slice(0, 20);
+    const active = typeof p.mics.active === "string" ? p.mics.active.slice(0, 120) : "";
+    if (JSON.stringify(list) !== JSON.stringify(engineerLive.mics) || active !== engineerLive.micActive) {
+      engineerLive.mics = list; engineerLive.micActive = active;
+      console.log(`[iFuel] micrófonos: ${list.join(" | ")} · en uso: ${active || "?"}`);
+      refreshMenu();
+    }
+  }
+  if (typeof p.micLevel === "number" && Number.isFinite(p.micLevel)) {
+    engineerLive.micLevel = Math.max(0, Math.min(1, p.micLevel)); engineerLive.micLevelAt = Date.now();
   }
   if (p.heard && typeof p.heard.text === "string") {
     console.log(`[iFuel] voz oído: "${p.heard.text.slice(0, 120)}" → ${typeof p.heard.command === "string" ? p.heard.command.slice(0, 30) : "sin orden"}`);
@@ -650,11 +662,32 @@ function tutorialState() {
     download: voiceStatus,
     held: engineerLive.held,
     heard: engineerLive.heard,
+    mics: engineerLive.mics,
+    micActive: engineerLive.micActive,
+    micName: cfg.micName,
+    micLevel: Date.now() - engineerLive.micLevelAt < 800 ? engineerLive.micLevel : 0,
   };
 }
 ipcMain.handle("tutorial:get", (event) => {
   if (!tutorialWindow || tutorialWindow.isDestroyed() || event.sender !== tutorialWindow.webContents) throw new Error("IPC rechazado: origen no permitido");
   return tutorialState();
+});
+// Micrófono del ingeniero: se guarda en ingeniero.json (micName) y el renderer reinicia la voz con el nuevo. "" = predeterminado de Windows.
+function setMicName(name) {
+  if (typeof name !== "string" || name.length >= 120) return false;
+  if (name && !engineerLive.mics.includes(name)) return false;
+  let user = {};
+  try { user = JSON.parse(fs.readFileSync(engineerConfigPath, "utf8")) ?? {}; } catch { /* se crea de nuevo */ }
+  user.micName = name;
+  try { fs.writeFileSync(engineerConfigPath, JSON.stringify(user, null, 2), "utf8"); } catch (err) { console.warn("[iFuel] no se pudo guardar micName:", err.message); return false; }
+  console.log(`[iFuel] micrófono del ingeniero: ${name || "predeterminado"}`);
+  pushEngineerConfig();
+  refreshMenu();
+  return true;
+}
+ipcMain.handle("tutorial:set-mic", (event, name) => {
+  if (!tutorialWindow || tutorialWindow.isDestroyed() || event.sender !== tutorialWindow.webContents) throw new Error("IPC rechazado: origen no permitido");
+  return setMicName(name);
 });
 ipcMain.handle("tutorial:action", (event, action) => {
   if (!tutorialWindow || tutorialWindow.isDestroyed() || event.sender !== tutorialWindow.webContents) throw new Error("IPC rechazado: origen no permitido");
@@ -1356,6 +1389,15 @@ function buildLegacyMenuTemplate() {
             setEngineerVoice(item.checked);
             if (item.checked) notify("iFuel: ingeniero", "Voz activada. La primera vez se descarga el modelo de voz en español (unos 40 MB).");
           },
+        },
+        {
+          label: "Micrófono del ingeniero",
+          submenu: engineerLive.mics.length
+            ? [
+                { label: "Predeterminado de Windows", type: "radio", checked: !readEngineerConfig().micName, click: () => setMicName("") },
+                ...engineerLive.mics.map((m) => ({ label: m, type: "radio", checked: readEngineerConfig().micName === m, click: () => setMicName(m) })),
+              ]
+            : [{ label: "(activa la voz para ver tus micrófonos)", enabled: false }],
         },
         {
           label: "Tutorial del ingeniero…",

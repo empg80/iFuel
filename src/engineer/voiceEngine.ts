@@ -32,6 +32,10 @@ export type VoiceEngine = {
   hold(): boolean;
   /** Suelta el botón: devuelve los textos reconocidos (vacío si no se oyó nada). */
   release(): Promise<string[]>;
+  /** Pico de audio (0..1) desde la última llamada: medidor de nivel del tutorial. */
+  level(): number;
+  /** Etiqueta del micrófono que está en uso y lista de entradas disponibles (sin duplicados "Predeterminado/Comunicaciones"). */
+  mics(): Promise<{ active: string; list: string[] }>;
 };
 
 const SAMPLE_RATE = 16000;
@@ -102,6 +106,7 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
   let rec: KaldiRecognizer | null = null;
   let texts: string[] = [];
   let chunks = 0;
+  let lvl = 0;
   let peak = 0;
   let holding = false;
   let stopped = false;
@@ -148,6 +153,7 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
       node = ctx.createScriptProcessor(CHUNK, 1, 1);
       node.onaudioprocess = (e) => {
         const data = new Float32Array(e.inputBuffer.getChannelData(0)); // copia: el buffer se reutiliza
+        for (let i = 0; i < data.length; i++) { const a = Math.abs(data[i]); if (a > lvl) lvl = a; }
         if (holding && rec) {
           chunks++;
           for (let i = 0; i < data.length; i++) { const a = Math.abs(data[i]); if (a > peak) peak = a; }
@@ -169,6 +175,16 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
   return {
     start() { starting ??= doStart(); return starting; },
     isReady: () => !!model && !!node && !stopped,
+    level() { const v = lvl; lvl = 0; return v; },
+    async mics() {
+      const devs = (await mediaDevices().enumerateDevices()).filter((d) => d.kind === "audioinput" && d.label);
+      const list: string[] = [];
+      for (const d of devs) {
+        const l = d.label.replace(/^(default|predeterminado|communications|comunicaciones)\s*-\s*/i, "").trim();
+        if (l && !list.includes(l)) list.push(l);
+      }
+      return { active: (stream?.getAudioTracks()[0]?.label ?? "").replace(/^(default|predeterminado|communications|comunicaciones)\s*-\s*/i, "").trim(), list };
+    },
     hold() {
       if (!model || !ctx || holding) return false;
       void ctx.resume();

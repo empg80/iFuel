@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { IfuelState } from "../useIfuelWebSocket";
 import { useOverlayState } from "../contexts/useOverlayState";
 import { speak, playPttCue } from "../spotter/engine";
@@ -18,6 +18,8 @@ export function useEngineer(state: IfuelState | null) {
   const overlay = useOverlayState() as { spotterVolume?: number; spotterVoiceName?: string; engineerEnabled?: boolean; engineerVoice?: boolean };
   const voiceOn = !!overlay.engineerEnabled && !!overlay.engineerVoice;
   const engineRef = useRef<VoiceEngine | null>(null);
+  // El motor espera a tener la configuración (micrófono elegido) y se reinicia si el usuario cambia de micrófono
+  const [micKey, setMicKey] = useState<string | null>(null);
   const stateRef = useRef(state);
   const voiceRef = useRef({ volume: 0.8, voiceName: "system" });
   useEffect(() => {
@@ -34,7 +36,7 @@ export function useEngineer(state: IfuelState | null) {
   // Motor de voz: solo existe con el ingeniero y la voz activados (y entonces se pide el micrófono)
   useEffect(() => {
     const api = window.ifuelOverlay;
-    if (!voiceOn || !api?.voiceEnsureModel) { setVoiceUi({ phase: "off" }); return; }
+    if (!voiceOn || !api?.voiceEnsureModel || micKey === null) { setVoiceUi({ phase: "off" }); return; }
     let cancelled = false;
     const offStatus = api.onVoiceStatus?.((st) => {
       if (cancelled || getVoiceUi().phase === "ready") return;
@@ -50,9 +52,20 @@ export function useEngineer(state: IfuelState | null) {
       onState: (s) => { if (!cancelled) setVoiceUi({ phase: s.phase, message: s.message }); },
     });
     engineRef.current = eng;
-    eng.start().catch(() => { /* el estado de error ya se muestra en el indicador */ });
-    return () => { cancelled = true; offStatus?.(); eng.stop(); engineRef.current = null; setVoiceUi({ phase: "off" }); };
-  }, [voiceOn]);
+    eng.start().then(async () => {
+      if (cancelled) return;
+      try { const m = await eng.mics(); void api.reportEngineer?.({ mics: m }); } catch { /* sin lista de micrófonos */ }
+    }).catch(() => { /* el estado de error ya se muestra en el indicador */ });
+    // Nivel de entrada para el medidor del tutorial (solo se envía si hay sonido o acaba de haberlo)
+    let quiet = true;
+    const meter = setInterval(() => {
+      if (!eng.isReady()) return;
+      const v = eng.level();
+      if (v > 0.002 || !quiet) void api.reportEngineer?.({ micLevel: v });
+      quiet = v <= 0.002;
+    }, 200);
+    return () => { cancelled = true; clearInterval(meter); offStatus?.(); eng.stop(); engineRef.current = null; setVoiceUi({ phase: "off" }); };
+  }, [voiceOn, micKey]);
 
   useEffect(() => {
     const v = overlay.spotterVoiceName ?? "system";
@@ -63,7 +76,7 @@ export function useEngineer(state: IfuelState | null) {
     const api = window.ifuelOverlay;
     if (!api?.onEngineerCommand) return;
     const applyCfg = (c: { phrases?: Record<string, string>; fuelStep?: number; fuelBigStep?: number; micName?: string; voicePhrases?: Record<string, string[]> } | null | undefined) => {
-      if (!c) return;
+      if (!c) { setMicKey((k) => k ?? ""); return; }
       cfgRef.current = {
         phrases: { ...DEFAULT_ENGINEER_PHRASES, ...(c.phrases ?? {}) },
         fuelStep: c.fuelStep ?? 1,
@@ -71,8 +84,9 @@ export function useEngineer(state: IfuelState | null) {
         micName: c.micName ?? "",
         voicePhrases: (c.voicePhrases ?? {}) as ExtraPhrases,
       };
+      setMicKey(c.micName ?? "");
     };
-    void api.getEngineerConfig?.().then(applyCfg).catch(() => {});
+    void Promise.resolve(api.getEngineerConfig?.()).then(applyCfg).catch(() => setMicKey((k) => k ?? ""));
     const offCfg = api.onEngineerConfig?.(applyCfg);
 
     const say = (text: string) => speak(text, voiceRef.current.volume, true, voiceRef.current.voiceName);

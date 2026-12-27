@@ -150,3 +150,14 @@ test("el error por tiempo agotado incluye el último paso que contó el worker",
   assert.deepEqual(diag, ["log: Syncing filesystem"], "los mensajes del worker llegan a onDiag");
   assert.match(states.at(-1).message, /último paso: log: Syncing filesystem/);
 });
+
+test("level() devuelve el pico desde la última lectura y mics() lista entradas sin duplicados «Predeterminado»", async () => {
+  rig.mic = "";
+  const { eng, feed } = rig();
+  await eng.start();
+  assert.equal(eng.level(), 0);
+  feed();
+  assert.equal(eng.level(), 0, "silencio = 0");
+  const m = await eng.mics();
+  assert.deepEqual(m.list, ["Micro USB Blue Yeti", "Realtek"]);
+});

@@ -20,6 +20,9 @@
   button{background:#1b2735;color:#e6edf3;border:1px solid #2c3d52;border-radius:8px;padding:8px 16px;font:inherit;cursor:pointer}
   button.main{background:#e8412c;border-color:#e8412c;color:#fff;font-weight:700}
   button:disabled{opacity:.4;cursor:default}
+  select{width:100%;padding:8px;border-radius:8px;background:#121a24;color:#e6edf5;border:1px solid #243040;font:inherit}
+  .meter{height:10px;border-radius:5px;background:#121a24;border:1px solid #243040;overflow:hidden;margin:8px 0}
+  .meter i{display:block;height:100%;width:0;background:#3ddc97;transition:width .12s}
   .note{color:#9fb0c3;font-size:13px}
 </style></head>
 <body>
@@ -39,6 +42,20 @@ function state(kind, icon, title, sub, action){
   return d;
 }
 function list(items){ const u = el("ul"); for (const i of items) { const li = el("li"); li.textContent = i; u.append(li); } return u; }
+// Selector de micrófono + medidor de nivel (el medidor se actualiza sin redibujar para no cerrar el desplegable)
+function micBox(){
+  const box = el("div"); box.append(el("p", "note", "Micrófono"));
+  const sel = el("select");
+  const mk = (v, t) => { const o = el("option", "", t); o.value = v; sel.append(o); };
+  mk("", "Predeterminado de Windows" + (!st.micName && st.micActive ? " (" + st.micActive + ")" : ""));
+  for (const m of st.mics || []) mk(m, m);
+  sel.value = st.micName && (st.mics || []).includes(st.micName) ? st.micName : "";
+  sel.onchange = () => { window.tutorial.setMic(sel.value); };
+  box.append(sel);
+  const m = el("div", "meter"); m.append(Object.assign(el("i"), { id: "lvl" })); box.append(m,
+    el("p", "note", "Habla: la barra debe moverse. Si no se mueve, elige otro micrófono de la lista."));
+  return box;
+}
 function render(){
   if (!st) return;
   dots.replaceChildren(...Array.from({length: STEPS}, (_, i) => el("div", "dot " + (i === step ? "on" : i < step ? "past" : ""))));
@@ -63,10 +80,12 @@ function render(){
     else if (ph === "error") body.append(state("bad", "✖", "Error con la voz", st.voiceMessage || st.download?.message || "Revisa la conexión y vuelve a activarla.", { id: "voice", label: "Reintentar" }));
     else if (ph === "downloading" || st.download?.state === "downloading") body.append(state("warn", "⇩", "Descargando voz…", (st.voicePct ?? st.download?.pct ?? 0) + " %"));
     else body.append(state("warn", "…", "Cargando la voz…", (st.voiceMessage ? "Paso: " + st.voiceMessage + ". " : "") + "La primera vez puede tardar hasta un minuto."));
-    body.append(el("p", "note", "El permiso del micrófono es solo para la voz del ingeniero. Se usa el micrófono predeterminado de Windows."));
+    if (st.voiceOn && ph === "ready") body.append(micBox());
+    body.append(el("p", "note", "El permiso del micrófono es solo para la voz del ingeniero."));
   } else if (step === 3) {
     body.append(el("h1", "", "Pruébalo"),
       el("p", "", "Mantén el botón, di «última vuelta» y suéltalo. Oirás un pitido al empezar y otro al acabar, y el ingeniero responderá."));
+    if (st.voiceOn && st.voicePhase === "ready") body.append(micBox());
     body.append(st.held ? state("live", "●", "Escuchando…", "Botón pulsado") : state("", "○", "Botón suelto", st.binding ? "Mantén el botón " + st.binding.button : "Asigna antes un botón"));
     if (st.heard) {
       const ago = Math.round((Date.now() - st.heard.at) / 1000);
@@ -90,7 +109,8 @@ next.onclick = () => { if (step === STEPS - 1) window.tutorial.action("close"); 
 closeB.onclick = () => window.tutorial.action("close");
 async function tick(){
   try { st = await window.tutorial.get(); } catch { return; }
-  const key = step + JSON.stringify(st, (k, v) => k === "at" ? undefined : v) + (st.heard ? Math.floor((Date.now() - st.heard.at) / 5000) : "");
+  const lv = document.getElementById("lvl"); if (lv) lv.style.width = Math.min(100, Math.round(Math.sqrt(st.micLevel || 0) * 100)) + "%";
+  const key = step + JSON.stringify(st, (k, v) => k === "at" || k === "micLevel" ? undefined : v) + (st.heard ? Math.floor((Date.now() - st.heard.at) / 5000) : "");
   if (key === last) return; last = key; render();
 }
 tick(); setInterval(tick, 250);
