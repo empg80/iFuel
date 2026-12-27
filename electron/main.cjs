@@ -585,8 +585,8 @@ let voiceDiagCount = 0;
 const VOICE_PHASES = ["off", "downloading", "loading", "ready", "error"];
 handleTrusted("engineer:report", (_e, p) => {
   if (typeof p !== "object" || p === null) return;
-  if (typeof p.diag === "string" && voiceDiagCount < 200) { // mensajes internos del worker de Vosk; tope por sesión para no llenar el log
-    voiceDiagCount++;
+  if (typeof p.diag === "string" && (p.diag.startsWith("pulsación:") || voiceDiagCount < 200)) { // mensajes internos del worker de Vosk; tope por sesión para no llenar el log
+    if (!p.diag.startsWith("pulsación:")) voiceDiagCount++;
     console.log(`[iFuel] voz/worker: ${p.diag.slice(0, 300)}`);
   }
   if (p.voice && VOICE_PHASES.includes(p.voice.phase)) {
@@ -599,6 +599,7 @@ handleTrusted("engineer:report", (_e, p) => {
     engineerLive.voiceMessage = typeof p.voice.message === "string" ? p.voice.message.slice(0, 160) : "";
   }
   if (p.heard && typeof p.heard.text === "string") {
+    console.log(`[iFuel] voz oído: "${p.heard.text.slice(0, 120)}" → ${typeof p.heard.command === "string" ? p.heard.command.slice(0, 30) : "sin orden"}`);
     engineerLive.heard = { text: p.heard.text.slice(0, 120), command: typeof p.heard.command === "string" ? p.heard.command.slice(0, 30) : null, at: Date.now() };
   }
 });
@@ -624,11 +625,17 @@ function setEngineerEnabled(on) {
   sendOverlayState();
   registerEngineerShortcuts();
   if (on) startPtt();
+  refreshMenu();
 }
 function setEngineerVoice(on) {
   overlayState.engineerVoice = on;
   saveOverlayState();
   sendOverlayState();
+  refreshMenu();
+}
+// Los ticks del menú Ingeniero se pintan al construirlo: si el cambio viene del tutorial hay que reconstruirlo
+function refreshMenu() {
+  try { if (app.isReady()) createMenu(); } catch (err) { console.warn("[iFuel] no se pudo refrescar el menú:", err.message); }
 }
 function tutorialState() {
   const cfg = readEngineerConfig();

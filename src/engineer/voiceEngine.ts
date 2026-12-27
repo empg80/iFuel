@@ -101,6 +101,8 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
   let node: ScriptProcessorNode | null = null;
   let rec: KaldiRecognizer | null = null;
   let texts: string[] = [];
+  let chunks = 0;
+  let peak = 0;
   let holding = false;
   let stopped = false;
   let starting: Promise<void> | null = null;
@@ -146,7 +148,11 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
       node = ctx.createScriptProcessor(CHUNK, 1, 1);
       node.onaudioprocess = (e) => {
         const data = new Float32Array(e.inputBuffer.getChannelData(0)); // copia: el buffer se reutiliza
-        if (holding && rec) rec.acceptWaveformFloat(data, ctx!.sampleRate);
+        if (holding && rec) {
+          chunks++;
+          for (let i = 0; i < data.length; i++) { const a = Math.abs(data[i]); if (a > peak) peak = a; }
+          rec.acceptWaveformFloat(data, ctx!.sampleRate);
+        }
         else { preroll.push(data); if (preroll.length > 1) preroll.shift(); }
       };
       src.connect(node);
@@ -166,7 +172,7 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
     hold() {
       if (!model || !ctx || holding) return false;
       void ctx.resume();
-      texts = [];
+      texts = []; chunks = 0; peak = 0;
       rec = new model.KaldiRecognizer(ctx.sampleRate, JSON.stringify(opts.getGrammar()));
       rec.on("result", (m) => { const t = (m as { result?: { text?: string } }).result?.text?.trim(); if (t) texts.push(t); });
       for (const c of preroll.splice(0)) rec.acceptWaveformFloat(c, ctx.sampleRate);
@@ -186,6 +192,8 @@ export function createVoiceEngine(opts: VoiceEngineOpts, deps?: Partial<VoiceDep
       try { r.remove(); } catch { /* ya liberado */ }
       rec = null;
       const out = texts; texts = [];
+      // Para el informe beta: si pico≈0 el micrófono no entrega audio; si hay audio y sale "[unk]", el problema es el reconocimiento
+      opts.onDiag?.(`pulsación: ${chunks} bloques de audio, pico ${peak.toFixed(3)}, resultados ${JSON.stringify(out)}`);
       return out;
     },
     stop() {
