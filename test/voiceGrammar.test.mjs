@@ -77,3 +77,15 @@ test("fase 3: consultas y órdenes de boxes por voz", async () => {
   assert.equal(parseUtterance("neumáticos traseros")?.id, "tyresRear");
   assert.equal(parseUtterance("reparación rápida")?.id, "fastRepair");
 });
+
+test("tolerancia a artículos y alias vistos en carrera real (beta.21)", async () => {
+  const { parseUtterance, buildGrammar } = await import("../src/engineer/voiceGrammar.ts");
+  assert.equal(parseUtterance("llena depósito")?.id, "fuelFullTank");
+  assert.equal(parseUtterance("borra parada")?.id, "clearStop");
+  assert.equal(parseUtterance("añade neumáticos")?.id, "tyres");
+  assert.equal(parseUtterance("añade cuatro neumáticos")?.id, "tyres");
+  assert.equal(parseUtterance("cambia neumáticos")?.id, "tyres");
+  assert.equal(parseUtterance("blablá"), null);
+  // palabras que el modelo no conoce no deben estar en la gramática
+  assert.ok(!buildGrammar().some((p) => /\breposta(je)?\b/.test(p)));
+});

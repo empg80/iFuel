@@ -486,6 +486,7 @@ let fastTraffic = null; // M1: coche de otra clase más rápido que te alcanza
 let rejoinRaw = null; // ventana de reincorporación (solo fuera de pista)
 let pitClearAir = { suggestedLap: null, options: [], nowScore: null, nowNearest: null, pitLossSeconds: null, pitLossMeasured: false };
 let standings = [];
+let emptyStandingsFrames = 0;
 // coches en el mundo, formato compacto [número, %vuelta, velocidad m/s, superficie, clase, boxes]:
 // sirve para validar avisos con grabaciones y para el widget de pista
 let carsCompact = [];
@@ -942,6 +943,7 @@ updatePitAndStintState({
 // ---------- Standings global (clasificación completa) ----------
 const carIdxPosition = telemetry.CarIdxPosition?.value ?? [];
 
+const prevStandings = standings;
 standings = [];
 const rivalInputs = [];
 
@@ -1104,6 +1106,9 @@ standings.push({
 
 // ordenar por posición (en vivo en carrera, oficial en el resto)
 standings.sort((a, b) => a.position - b.position);
+// Frames sueltos sin CarIdxPosition vaciaban la clasificación (parpadeo): se mantiene la anterior hasta 2 s (~8 frames).
+if (!standings.length && prevStandings.length && ++emptyStandingsFrames <= 8) standings = prevStandings;
+else if (standings.length) emptyStandingsFrames = 0;
 
 
           // ---------- Pit Clear Air (estrategia de parada limpia) ----------

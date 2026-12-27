@@ -28,8 +28,8 @@ const FIXED: Record<Exclude<VoiceCommandId, "fuelPlus" | "fuelMinus" | "fuelSetN
   position: ["posición", "en qué posición voy", "dónde voy", "qué posición llevo"],
   fuelBigPlus: ["añade cinco litros más", "mucha más gasolina"],
   fuelBigMinus: ["quita cinco litros más", "mucha menos gasolina"],
-  fuelFinish: ["combustible para terminar", "gasolina para terminar", "lo justo para terminar", "repostaje para terminar"],
-  tyres: ["cuatro neumáticos", "neumáticos", "añade neumáticos", "pon neumáticos", "ponme neumáticos", "con neumáticos", "cambio de neumáticos", "cambia los neumáticos", "sin neumáticos", "no cambies neumáticos"],
+  fuelFinish: ["combustible para terminar", "gasolina para terminar", "lo justo para terminar"],
+  tyres: ["cuatro neumáticos", "neumáticos", "añade neumáticos", "añade cuatro neumáticos", "cambia neumáticos", "pon neumáticos", "ponme neumáticos", "con neumáticos", "cambio de neumáticos", "cambia los neumáticos", "sin neumáticos", "no cambies neumáticos"],
   clearStop: ["borra la parada", "cancela la parada", "quita la parada", "sin parada"],
   gapAhead: ["distancia al de delante", "a cuánto está el de delante", "cuánto me saca el de delante", "diferencia con el de delante"],
   gapBehind: ["distancia al de detrás", "a cuánto está el de detrás", "cuánta ventaja tengo", "diferencia con el de detrás"],
@@ -56,7 +56,8 @@ delete (FIXED as Record<string, unknown>).fuelBigPlus;
 delete (FIXED as Record<string, unknown>).fuelBigMinus;
 
 const ADD = ["añade {n} litros", "añade {n} litro", "suma {n} litros", "pon {n} litros más", "{n} litros más", "ponme {n} litros más"];
-const SET = ["pon {n} litros", "repostaje de {n} litros", "reposta {n} litros"]; // repostaje de N litros
+// "reposta"/"repostaje" NO están en el vocabulario del modelo de Vosk (el log lo avisa): no usarlas.
+const SET = ["pon {n} litros", "ponme {n} litros"]; // repostaje de N litros
 const TO = ["hasta {n} litros", "llena hasta {n} litros"]; // el depósito a N litros en total
 const SUB = ["quita {n} litros", "quita {n} litro", "resta {n} litros", "pon {n} litros menos", "{n} litros menos", "ponme {n} litros menos"];
 
@@ -83,10 +84,20 @@ export function buildGrammar(extra: ExtraPhrases = {}): string[] {
   return [...[...table(extra).values()].map((e) => e.say), "[unk]"];
 }
 
+// Vosk con gramática de frases acaba combinando palabras sueltas ("llena depósito", "borra parada"):
+// al comparar se ignoran artículos y preposiciones.
+const STOP = new Set(["el", "la", "los", "las", "de", "del", "al", "mi", "me", "por", "favor"]);
+const loose = (k: string) => k.split(" ").filter((w) => !STOP.has(w)).join(" ");
+
 /** Texto reconocido → orden, o null si no es una frase de la lista. */
 export function parseUtterance(text: string, extra: ExtraPhrases = {}): VoiceIntent | null {
   const k = norm(text ?? "");
   if (!k || k === "[unk]") return null;
-  const hit = table(extra).get(k);
-  return hit ? { ...hit.intent } : null;
+  const t = table(extra);
+  const hit = t.get(k);
+  if (hit) return { ...hit.intent };
+  const lk = loose(k);
+  if (!lk) return null;
+  for (const [key, e] of t) if (loose(key) === lk) return { ...e.intent };
+  return null;
 }
