@@ -33,7 +33,12 @@ type PitboardLayoutProps = {
 
 export const PitboardLayout: React.FC<PitboardLayoutProps> = ({ state, raceStandingsRows, isConnected }) => {
   const [view, setView] = useState<PbView>(() => {
-    try { const v = localStorage.getItem("ifuel-pb-view"); return v === "dashboard" || v === "planner" || v === "analysis" ? v : "strategy"; } catch { return "strategy"; }
+    try {
+      const v = localStorage.getItem("ifuel-pb-view");
+      const stored: PbView = v === "dashboard" || v === "planner" || v === "analysis" ? v : "strategy";
+      // sin telemetría (iRacing cerrado) Estrategia y Dashboard están vacíos: se abre el Planificador
+      return !state && (stored === "strategy" || stored === "dashboard") ? "planner" : stored;
+    } catch { return state ? "strategy" : "planner"; }
   });
   // Se adapta al monitor: diseño base 1280×800, ampliado en pantallas mayores
   const [win, setWin] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));

@@ -26,6 +26,11 @@ const App: React.FC = () => {
   // libre, que con una ventana pequeña se recolocarían y estropearían las posiciones guardadas).
   if (mode === "replay") return <ReplayNotice />;
 
+  // Pitboard sin iRacing: el Planificador (y el Análisis) no necesitan telemetría; se puede abrir y usar sin sesión
+  if (!state && mode === "pitboard") {
+    return <PitboardLayout state={null} raceStandingsRows={raceStandingsRows} isConnected={isConnected} sendMessage={sendMessage} />;
+  }
+
   // Fallback mientras no haya estado de telemetría
   if (!state) {
     return (
@@ -33,6 +38,8 @@ const App: React.FC = () => {
         iFuel cargado – esperando datos de telemetría…
         <br />
         Estado servidor: {serverStatus}
+        <br />
+        Para usar el Planificador sin iRacing: menú Disposición → PitBoard.
       </div>
     );
   }
